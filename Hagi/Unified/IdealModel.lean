@@ -11,7 +11,9 @@ import Mathlib.Tactic
 `Axes`, `Dominates`, `Pareto`. Раньше здесь стояли три леммы и `GuaranteeClass`,
 которые лишь повторяли определение `Pareto` в посылке; они удалены — содержательное
 утверждение о существовании Парето-точки доказано один раз, в
-`IdealModel4.designopt_rank_is_pareto4`.
+`IdealModel4.designopt_rank_is_pareto4`; общие случаи — `exists_pareto_finite` (конечный
+класс, `P2-373`) и `exists_pareto_compact`/`exists_pareto_of_compactSpace` (компактный класс,
+Вейерштрасс, `P2-374`).
 -/
 
 namespace Hagi.Unified.IdealModel
@@ -118,6 +120,41 @@ theorem exists_pareto_finite {S : Type*} [Fintype S] [Nonempty S] (ax : Axes S) 
   intro Q
   have := hP Q (Finset.mem_univ Q)
   linarith
+
+
+
+/-- **Существование Парето-точки для КОМПАКТНОГО класса (Вейерштрасс).**
+    Если класс `K` в топологическом пространстве компактен и непуст, а оси непрерывны,
+    то в `K` есть Парето-точка: непрерывная сумма `obj + risk + bytes` достигает минимума
+    на `K` (`IsCompact.exists_isMinOn`), и минимум не доминируем. Конечность не требуется —
+    это закрывает бесконечную половину пункта P2-370. -/
+theorem exists_pareto_compact {X : Type*} [TopologicalSpace X] (K : Set X) (hK : IsCompact K)
+    (hne : K.Nonempty) (ax : Axes X) (hobj : Continuous ax.obj) (hrisk : Continuous ax.risk)
+    (hbytes : Continuous ax.bytes) :
+    ∃ P ∈ K, ∀ Q ∈ K, ¬ Dominates ax P Q := by
+  have hF : Continuous (fun x : X => ax.obj x + ax.risk x + ax.bytes x) :=
+    (hobj.add hrisk).add hbytes
+  obtain ⟨P, hPK, hPmin⟩ := hK.exists_isMinOn hne hF.continuousOn
+  refine ⟨P, hPK, ?_⟩
+  intro Q hQK hdom
+  rcases hdom with ⟨h1, h2, h3, hlt⟩
+  have hle : ax.obj P + ax.risk P + ax.bytes P
+      ≤ ax.obj Q + ax.risk Q + ax.bytes Q := hPmin hQK
+  have hlt' : ax.obj Q + ax.risk Q + ax.bytes Q
+      < ax.obj P + ax.risk P + ax.bytes P := by
+    rcases hlt with h | h | h
+    · exact add_lt_add_of_lt_of_le (add_lt_add_of_lt_of_le h h2) h3
+    · exact add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt h1 h) h3
+    · exact add_lt_add_of_le_of_lt (add_le_add h1 h2) h
+  exact not_lt.2 hle hlt'
+
+/-- **Парето-точка в компактном пространстве** (= предыдущая теорема при `K = univ`). -/
+theorem exists_pareto_of_compactSpace {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [Nonempty X] (ax : Axes X) (hobj : Continuous ax.obj) (hrisk : Continuous ax.risk)
+    (hbytes : Continuous ax.bytes) : ∃ P : X, Pareto ax P := by
+  obtain ⟨P, _, hP⟩ := exists_pareto_compact (Set.univ : Set X) isCompact_univ Set.univ_nonempty
+    ax hobj hrisk hbytes
+  exact ⟨P, fun Q => hP Q (Set.mem_univ Q)⟩
 
 
 end Hagi.Unified.IdealModel
