@@ -297,4 +297,24 @@ theorem gram_povm_amplify_sq_le_card {d κ α : Type*} [Fintype d] [DecidableEq 
       nlinarith [hmain]
     nlinarith
 
+
+/-- **GQA-обобщение: `R` голов запроса, каждая со своим POVM, действующим на общие
+    векторы значения.** Суммарный (конкатенированный по головам) выход имеет
+    `‖·‖² ≤ card σ · d`; для `2:1-GQA` (`card σ = 2`) это `√(2d)` — деление голов
+    запроса на группу не меняет границу на голову и не улучшает её. -/
+theorem gram_povm_heads_amplify_sq_le_card {d σ κ α : Type*} [Fintype d] [DecidableEq d]
+    [Fintype σ] [Fintype κ] [Fintype α]
+    (v : σ → κ → α → d → ℝ)
+    (hI : ∀ h : σ, ∀ i j : d, ∑ k, ∑ a, v h k a i * v h k a j = if i = j then (1 : ℝ) else 0)
+    (w : σ → κ → d → ℝ) (hw : ∀ h k, sqn (w h k) ≤ 1) :
+    ∑ h : σ, ∑ j : d, (∑ k, ∑ a, v h k a j * (∑ i, v h k a i * w h k i)) ^ 2
+      ≤ Fintype.card σ * Fintype.card d := by
+  have hper : ∀ h : σ, ∑ j : d, (∑ k, ∑ a, v h k a j * (∑ i, v h k a i * w h k i)) ^ 2
+      ≤ Fintype.card d :=
+    fun h => gram_povm_amplify_sq_le_card (v h) (hI h) (w h) (hw h)
+  calc ∑ h : σ, ∑ j : d, (∑ k, ∑ a, v h k a j * (∑ i, v h k a i * w h k i)) ^ 2
+      ≤ ∑ h : σ, (Fintype.card d : ℝ) := Finset.sum_le_sum fun h _ => hper h
+    _ = Fintype.card σ * Fintype.card d := by
+        simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
 end Hagi.Core
