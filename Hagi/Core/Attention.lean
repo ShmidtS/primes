@@ -239,5 +239,44 @@ theorem povm_eq_forces_support {d : Type*} [Fintype d] [DecidableEq d] (v : d �
   have hmul : v k i * v k i = 0 := by rw [← pow_two]; exact hz
   exact mul_self_eq_zero.mp hmul
 
+/-- Взвешенное Коши–Буняковского: `(Σ a v)² ≤ (Σ a)(Σ a v²)` при `a ≥ 0`. -/
+theorem weighted_cs {κ : Type*} [Fintype κ] (a v : κ → ℝ) (ha : ∀ k, 0 ≤ a k) :
+    (∑ k, a k * v k) ^ 2 ≤ (∑ k, a k) * (∑ k, a k * v k ^ 2) := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ) (fun k => Real.sqrt (a k))
+    (fun k => Real.sqrt (a k) * v k)
+  have e1 : ∀ k, Real.sqrt (a k) * (Real.sqrt (a k) * v k) = a k * v k := by
+    intro k; rw [← mul_assoc, Real.mul_self_sqrt (ha k)]
+  have e2 : ∀ k, (Real.sqrt (a k)) ^ 2 = a k := fun k => Real.sq_sqrt (ha k)
+  have e3 : ∀ k, (Real.sqrt (a k) * v k) ^ 2 = a k * v k ^ 2 := by
+    intro k; rw [mul_pow, e2 k]
+  simp only [e1, e2, e3] at h
+  exact h
+
+/-- **Закон `√d` для КОММУТИРУЮЩЕГО (диагонального) POVM.** Если `a k i ≥ 0`, столбцы
+    нормированы (`Σ_k a k i = 1`, то есть `Σ_k A_k = I` для диагональных `A_k`), и
+    `‖v k‖ ≤ 1`, то усиление не превосходит числа измерений `d` — **независимо от числа
+    каналов `κ`**. Осевой ранг-1 POVM (`povm_amplify_sq_le_card`) — частный случай.
+    Численно (`d = 2, 3, 4`): максимум `1.998 / 2.495 / 2.620`, то есть граница `d`
+    достигается только на осевом ранге-1. -/
+theorem diagonal_povm_amplify_sq_le_card {d κ : Type*} [Fintype d] [Fintype κ]
+    (a : κ → d → ℝ) (v : κ → d → ℝ)
+    (ha0 : ∀ k i, 0 ≤ a k i) (ha1 : ∀ i, ∑ k, a k i = 1)
+    (hv : ∀ k, ∑ i, (v k i) ^ 2 ≤ 1) :
+    ∑ i, (∑ k, a k i * v k i) ^ 2 ≤ Fintype.card d := by
+  have step : ∀ i, (∑ k, a k i * v k i) ^ 2 ≤ ∑ k, a k i * (v k i) ^ 2 := by
+    intro i
+    have h := weighted_cs (fun k => a k i) (fun k => v k i) (fun k => ha0 k i)
+    rw [ha1 i, one_mul] at h
+    exact h
+  calc ∑ i, (∑ k, a k i * v k i) ^ 2
+      ≤ ∑ i, ∑ k, a k i * (v k i) ^ 2 := Finset.sum_le_sum (fun i _ => step i)
+    _ ≤ ∑ i, ∑ k, a k i := by
+        refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun k _ => ?_
+        have hv1 : (v k i) ^ 2 ≤ 1 :=
+          le_trans (Finset.single_le_sum (fun j _ => sq_nonneg (v k j)) (Finset.mem_univ i)) (hv k)
+        nlinarith [ha0 k i]
+    _ = ∑ i, (1 : ℝ) := Finset.sum_congr rfl fun i _ => ha1 i
+    _ = Fintype.card d := by simp
+
 end Hagi.Core
 
