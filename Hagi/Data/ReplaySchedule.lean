@@ -104,4 +104,26 @@ theorem replay_repair_bounded (p : ℕ) (hp : 0 < p) (f : ℕ → ℝ) (f₀ δ 
       have hrR : (r : ℝ) ≤ p := by exact_mod_cast hr.le
       nlinarith [hrR, hδ]
 
+/-- **Та же граница на переменной доли реплея `ρ`** (REPLAY_FRAC в коде): если повтор идёт
+    каждый `p`-й блок и `p·ρ = 1`, то забывание ограничено `f₀ + δ/ρ`.
+
+    Это переводит `replay_repair_bounded` в форму, которой пользуется решение: `ρ` — то, что
+    код задаёт, и граница **обратно пропорциональна** `ρ`. То есть теорема даёт **потолок**, а
+    не предсказание: при `ρ -> 0` потолок уходит в бесконечность, что и означает
+    катастрофическое забывание без реплея. Насколько потолок тесен, решает замер
+    (`docs/THEORY-BOOK.md` P2-341): фактическое забывание имеет **пол**, то есть растёт
+    медленнее `1/ρ` — граница верна как сертификат, но не как формула для выбора `ρ`. -/
+theorem replay_bound_share (p : ℕ) (_hp : 0 < p) (f : ℕ → ℝ) (f₀ δ ρ : ℝ)
+    (hpmol : (p : ℝ) * ρ = 1) (h : ForgetModel p f f₀ δ) (ht0 : f 0 ≤ f₀) (hδ : 0 ≤ δ)
+    (t : ℕ) : f t ≤ f₀ + δ / ρ := by
+  have hb := replay_repair_bounded p _hp f f₀ δ h ht0 hδ t
+  have hρ : ρ ≠ 0 := by
+    intro h0; rw [h0, mul_zero] at hpmol; exact (by norm_num : (1:ℝ) ≠ 0) hpmol.symm
+  have hconv : (p : ℝ) * δ = δ / ρ := by
+    field_simp
+    calc (p : ℝ) * δ * ρ = δ * ((p : ℝ) * ρ) := by ring
+      _ = δ * 1 := by rw [hpmol]
+      _ = δ := by ring
+  linarith
+
 end Hagi.Data.ReplaySchedule
