@@ -17,6 +17,7 @@ import Hagi.Energy.SpikeThreshold
 import Hagi.Energy.STEBias
 import Hagi.Core.ErrorProp
 import Hagi.Core.Attention
+import Hagi.Core.PovmGram
 import Hagi.Core.Lift
 import Hagi.Core.Concat
 import Hagi.Core.Ridge
