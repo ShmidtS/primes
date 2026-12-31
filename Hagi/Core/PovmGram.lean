@@ -163,4 +163,138 @@ theorem gram_povm_sum_norms_le {d κ α : Type*} [Fintype d] [DecidableEq d]
         nlinarith [hsum_le, h0, hB]
     _ ≤ (∑ k, T k) * (∑ k, P k) := hCS
     _ = Fintype.card d * sqn u := by rw [hcard, hPs]
+
+/-- Скалярная Коши–Буняковская: `Σ x y ≤ √(Σx²)·√(Σy²)`. -/
+theorem dot_le_sqrt {n : Type*} [Fintype n] (x y : n → ℝ) :
+    (∑ i, x i * y i) ≤ Real.sqrt (∑ i, (x i) ^ 2) * Real.sqrt (∑ i, (y i) ^ 2) := by
+  have hA : 0 ≤ ∑ i, (x i) ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have hB : 0 ≤ ∑ i, (y i) ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ) x y
+  have hsq : ((∑ i, x i * y i)) ^ 2
+      ≤ (Real.sqrt (∑ i, (x i) ^ 2) * Real.sqrt (∑ i, (y i) ^ 2)) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt hA, Real.sq_sqrt hB]
+    exact h
+  have hC : 0 ≤ Real.sqrt (∑ i, (x i) ^ 2) * Real.sqrt (∑ i, (y i) ^ 2) :=
+    mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+  have h2 := abs_le_of_sq_le_sq hsq hC
+  exact le_trans (le_abs_self _) h2
+
+/-- **Симметрия грамова оператора**: `⟨A_k x, y⟩ = ⟨x, A_k y⟩`, где
+    `(A_k x) j = Σ a, v k a j * (Σ i, v k a i * x i)`. -/
+theorem gram_symm {d κ α : Type*} [Fintype d] [Fintype α]
+    (v : κ → α → d → ℝ) (k : κ) (x y : d → ℝ) :
+    (∑ j, (∑ a, v k a j * (∑ i, v k a i * x i)) * y j)
+      = ∑ i, x i * (∑ a, v k a i * (∑ j, v k a j * y j)) := by
+  have hL : (∑ j, (∑ a, v k a j * (∑ i, v k a i * x i)) * y j)
+      = ∑ j, ∑ a, ∑ i, x i * (v k a i * (v k a j * y j)) := by
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    have hh : (∑ i, v k a i * x i) * (v k a j * y j)
+        = ∑ i, x i * (v k a i * (v k a j * y j)) := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      ring
+    calc (v k a j * (∑ i, v k a i * x i)) * y j
+        = (∑ i, v k a i * x i) * (v k a j * y j) := by ring
+      _ = ∑ i, x i * (v k a i * (v k a j * y j)) := hh
+  have hR : (∑ i, x i * (∑ a, v k a i * (∑ j, v k a j * y j)))
+      = ∑ i, ∑ a, ∑ j, x i * (v k a i * (v k a j * y j)) := by
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [← mul_assoc, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    ring
+  rw [hL, hR]
+  -- перестановка j,a,i -> i,a,j
+  calc ∑ j, ∑ a, ∑ i, x i * (v k a i * (v k a j * y j))
+      = ∑ a, ∑ j, ∑ i, x i * (v k a i * (v k a j * y j)) := Finset.sum_comm
+    _ = ∑ a, ∑ i, ∑ j, x i * (v k a i * (v k a j * y j)) := by
+        refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
+    _ = ∑ i, ∑ a, ∑ j, x i * (v k a i * (v k a j * y j)) := Finset.sum_comm
+
+/-- **Амплитудный закон `√d` для любого POVM (грамова форма).**
+    Если `Σ_k A_k = I` (`A_k x = Σ_a v_ka ⟨v_ka, x⟩`) и `‖w_k‖ ≤ 1`, то
+    `‖Σ_k A_k w_k‖² ≤ d`. Это и есть нужная коду оценка: сумма матричных каналов
+    усиливает вектор значения не более чем в `√d` раз. -/
+theorem gram_povm_amplify_sq_le_card {d κ α : Type*} [Fintype d] [DecidableEq d]
+    [Fintype κ] [Fintype α]
+    (v : κ → α → d → ℝ)
+    (hI : ∀ i j : d, ∑ k, ∑ a, v k a i * v k a j = if i = j then (1 : ℝ) else 0)
+    (w : κ → d → ℝ) (hw : ∀ k, sqn (w k) ≤ 1) :
+    sqn (fun j => ∑ k, ∑ a, v k a j * (∑ i, v k a i * w k i)) ≤ Fintype.card d := by
+  set Op : κ → (d → ℝ) → d → ℝ :=
+    fun k x j => ∑ a, v k a j * (∑ i, v k a i * x i) with hOp
+  set W : d → ℝ := fun j => ∑ k, Op k (w k) j with hW
+  -- шаг 1: sqn W = Σ_k Σ_j (Op k (w k)) j * W j
+  have hWj : ∀ j, W j = ∑ k, Op k (w k) j := fun j => rfl
+  have hstep1 : sqn W = ∑ k, ∑ j, Op k (w k) j * W j := by
+    have hA : sqn W = ∑ j, W j * W j := Finset.sum_congr rfl fun j _ => sq (W j)
+    have hB : ∑ j, W j * W j = ∑ j, W j * (∑ k, Op k (w k) j) :=
+      Finset.sum_congr rfl fun j _ => by rw [hWj j]
+    have hC : ∑ j, W j * (∑ k, Op k (w k) j)
+        = ∑ j, ∑ k, W j * Op k (w k) j :=
+      Finset.sum_congr rfl fun j _ => by rw [Finset.mul_sum]
+    have hD : ∑ j, ∑ k, W j * Op k (w k) j
+        = ∑ k, ∑ j, W j * Op k (w k) j := Finset.sum_comm
+    have hE : ∑ k, ∑ j, W j * Op k (w k) j
+        = ∑ k, ∑ j, Op k (w k) j * W j :=
+      Finset.sum_congr rfl fun k _ =>
+        Finset.sum_congr rfl fun j _ => mul_comm (W j) (Op k (w k) j)
+    calc sqn W = ∑ j, W j * W j := hA
+      _ = ∑ j, W j * (∑ k, Op k (w k) j) := hB
+      _ = ∑ j, ∑ k, W j * Op k (w k) j := hC
+      _ = ∑ k, ∑ j, W j * Op k (w k) j := hD
+      _ = ∑ k, ∑ j, Op k (w k) j * W j := hE
+  -- шаг 2: симметрия
+  have hstep2 : ∀ k, (∑ j, Op k (w k) j * W j) = ∑ i, w k i * Op k W i := by
+    intro k
+    have h := gram_symm v k (w k) W
+    simpa [hOp, mul_comm] using h
+  -- шаг 3: C-S по координатам, шаг 4: ‖w k‖ ≤ 1
+  have hstep34 : ∀ k, ∑ i, w k i * Op k W i
+      ≤ Real.sqrt (sqn (Op k W)) := by
+    intro k
+    have h1 := dot_le_sqrt (w k) (Op k W)
+    have h2 : Real.sqrt (sqn (w k)) ≤ 1 := by
+      have := Real.sqrt_le_sqrt (hw k)
+      rwa [Real.sqrt_one] at this
+    have h3 : Real.sqrt (sqn (w k)) * Real.sqrt (sqn (Op k W))
+        ≤ 1 * Real.sqrt (sqn (Op k W)) :=
+      mul_le_mul_of_nonneg_right h2 (Real.sqrt_nonneg _)
+    calc ∑ i, w k i * Op k W i
+        ≤ Real.sqrt (sqn (w k)) * Real.sqrt (sqn (Op k W)) := h1
+      _ ≤ Real.sqrt (sqn (Op k W)) := by linarith
+  -- шаг 5: сумма по каналам
+  have hstep5 : ∑ k, Real.sqrt (sqn (Op k W)) ≤ Real.sqrt (Fintype.card d * sqn W) := by
+    have h := gram_povm_sum_norms_le v hI W
+    have hnn : 0 ≤ ∑ k, Real.sqrt (sqn (Op k W)) :=
+      Finset.sum_nonneg fun k _ => Real.sqrt_nonneg _
+    have hsq : (∑ k, Real.sqrt (sqn (Op k W))) ^ 2 ≤ Fintype.card d * sqn W := by
+      simpa [hOp] using h
+    have hc : 0 ≤ Fintype.card d * sqn W := by
+      have : 0 ≤ sqn W := Finset.sum_nonneg fun i _ => sq_nonneg _
+      positivity
+    have hsq' : (∑ k, Real.sqrt (sqn (Op k W))) ^ 2
+        ≤ (Real.sqrt (Fintype.card d * sqn W)) ^ 2 := by
+      rw [Real.sq_sqrt hc]; exact hsq
+    have := abs_le_of_sq_le_sq hsq' (Real.sqrt_nonneg (Fintype.card d * sqn W))
+    exact le_trans (le_abs_self _) this
+  -- шаг 6: заключение
+  have hmain : sqn W ≤ Real.sqrt (Fintype.card d * sqn W) := by
+    calc sqn W = ∑ k, ∑ j, Op k (w k) j * W j := hstep1
+      _ = ∑ k, ∑ i, w k i * Op k W i := Finset.sum_congr rfl fun k _ => hstep2 k
+      _ ≤ ∑ k, Real.sqrt (sqn (Op k W)) := Finset.sum_le_sum fun k _ => hstep34 k
+      _ ≤ Real.sqrt (Fintype.card d * sqn W) := hstep5
+  have ht : 0 ≤ sqn W := Finset.sum_nonneg fun i _ => sq_nonneg _
+  by_cases h0 : sqn W = 0
+  · rw [h0]; exact Nat.cast_nonneg _
+  · have hpos : 0 < sqn W := lt_of_le_of_ne ht (Ne.symm h0)
+    have hc : 0 ≤ Fintype.card d * sqn W := by positivity
+    have hsq : (sqn W) ^ 2 ≤ Fintype.card d * sqn W := by
+      have := Real.sq_sqrt hc
+      nlinarith [hmain]
+    nlinarith
+
 end Hagi.Core
