@@ -92,6 +92,7 @@ import Hagi.Pretraining.RobustnessLaw
 import Hagi.Math.Foundations.StageCalculus
 import Hagi.Unified.CostComposition
 import Hagi.Unified.CostCompositionThree
+import Hagi.Theory.SubstituteCorner
 import Hagi.Theory.Compression
 import Hagi.StatMech.Hopfield.Model
 import Hagi.StatMech.Hopfield.Concentration
