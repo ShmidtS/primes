@@ -6,6 +6,7 @@ import Hagi.Model.CEGlobalConvergence
 import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Unified.StochasticLoop
+open Hagi.Math
 
 /-!
 # StochasticCELearning — сквозная теорема стохастического обучения
@@ -958,8 +959,8 @@ theorem ceReg_row_estimate_unbiased {V : Type} [Fintype V] [Nonempty V] [Decidab
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         - if v = t then 1 else 0) * X v j)) + lam • θ) :
     ∀ θ u : EuclideanSpace ℝ (Fin d),
-      Hagi.Probability.pmfMean
-          (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+      Hagi.Math.pmfMean
+          (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
           (fun v => ⟪u, g θ v⟫_ℝ) = ⟪u, Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ⟫_ℝ := by
   classical
   intro θ u
@@ -967,13 +968,13 @@ theorem ceReg_row_estimate_unbiased {V : Type} [Fintype V] [Nonempty V] [Decidab
     have := Fintype.card_pos (α := V)
     exact Nat.cast_ne_zero.mpr (Nat.ne_of_gt this)
   have htoReal : ∀ v : V,
-      ((Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) v).toReal
+      ((Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) v).toReal
         = 1 / (Fintype.card V : ℝ) := by
     intro v
-    rw [Hagi.Probability.PMF.uniformOfFinset_apply, if_pos (Finset.mem_univ v)]
+    rw [Hagi.Math.PMF.uniformOfFinset_apply, if_pos (Finset.mem_univ v)]
     rw [Finset.card_univ]
     simp only [ENNReal.toReal_inv, ENNReal.toReal_natCast, one_div]
-  unfold Hagi.Probability.pmfMean
+  unfold Hagi.Math.pmfMean
   simp only [htoReal, hg]
   have hlin : ∀ v : V, (1 / (Fintype.card V : ℝ)) * ⟪u, ((Fintype.card V : ℝ) •
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
@@ -1006,13 +1007,13 @@ theorem ceReg_pair_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] {
     (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         - if v = t then 1 else 0) * X v j)) + lam • θ) :
-    let p := Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty
+    let p := Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty
     let m := Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ
-    Hagi.Probability.pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
+    Hagi.Math.pmfMean (p.bind (fun a => PMF.map (fun b => (a, b)) p))
         (fun x => ‖(1 / (2 : ℝ)) • ((g θ x.1 - m) + (g θ x.2 - m))‖ ^ 2)
-      = Hagi.Probability.pmfMean p (fun v => ‖g θ v - m‖ ^ 2) / 2 := by
+      = Hagi.Math.pmfMean p (fun v => ‖g θ v - m‖ ^ 2) / 2 := by
   intro p m
-  exact Hagi.Probability.pmfMean_pair_avg_var_vec p (g θ)
+  exact Hagi.Math.pmfMean_pair_avg_var_vec p (g θ)
     (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ)
     (ceReg_row_estimate_unbiased X t lam g hg θ)
 
@@ -1027,16 +1028,16 @@ theorem ceReg_batch_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] 
     (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         - if v = t then 1 else 0) * X v j)) + lam • θ) :
-    Hagi.Probability.pmfMean (Hagi.Probability.piter
-        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+    Hagi.Math.pmfMean (Hagi.Math.piter
+        (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
         (fun x => ‖(B : ℝ)⁻¹ • ∑ i, (g θ (x i)
           - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ)‖ ^ 2)
-      = Hagi.Probability.pmfMean
-          (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+      = Hagi.Math.pmfMean
+          (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
           (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B := by
   classical
-  have hm : ∀ j : Fin d, Hagi.Probability.pmfMean
-      (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+  have hm : ∀ j : Fin d, Hagi.Math.pmfMean
+      (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
       (fun v => (g θ v).ofLp j) = (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ).ofLp j := by
     intro j
     have h := ceReg_row_estimate_unbiased X t lam g hg θ
@@ -1046,12 +1047,12 @@ theorem ceReg_batch_avg_var {V : Type} [Fintype V] [Nonempty V] [DecidableEq V] 
       intro x
       rw [EuclideanSpace.inner_eq_star_dotProduct]
       simp [dotProduct]
-    unfold Hagi.Probability.pmfMean at h
+    unfold Hagi.Math.pmfMean at h
     simp only [] at h
     rw [Finset.sum_congr rfl (fun v _ => by rw [hcoord (g θ v)]), hcoord] at h
-    unfold Hagi.Probability.pmfMean
+    unfold Hagi.Math.pmfMean
     exact h
-  exact Hagi.Probability.pmfMean_piter_avg_var_euclid _ B hB (g θ) _ hm
+  exact Hagi.Math.pmfMean_piter_avg_var_euclid _ B hB (g θ) _ hm
 
 
 open scoped InnerProductSpace Matrix in
@@ -1064,19 +1065,19 @@ theorem ce_minibatch_step_dist {V : Type} [Fintype V] [Nonempty V] [DecidableEq 
     (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         - if v = t then 1 else 0) * X v j)) + lam • θ) :
-    Hagi.Probability.pmfMean (Hagi.Probability.piter
-        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+    Hagi.Math.pmfMean (Hagi.Math.piter
+        (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
       (fun s => ‖(θ - γ • ((B : ℝ)⁻¹ • ∑ i, g θ (s i))) - z‖ ^ 2)
       ≤ ‖θ - z‖ ^ 2
         - 2 * γ * (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
           - Hagi.Model.CEGlobalConvergence.ceReg X t lam z)
         + γ ^ 2 * (‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2
-          + Hagi.Probability.pmfMean
-              (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+          + Hagi.Math.pmfMean
+              (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
               (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B) := by
   classical
-  have hm : ∀ j : Fin d, Hagi.Probability.pmfMean
-      (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+  have hm : ∀ j : Fin d, Hagi.Math.pmfMean
+      (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
       (fun v => (g θ v).ofLp j)
       = (Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ).ofLp j := by
     intro j
@@ -1087,12 +1088,12 @@ theorem ce_minibatch_step_dist {V : Type} [Fintype V] [Nonempty V] [DecidableEq 
       intro x
       rw [EuclideanSpace.inner_eq_star_dotProduct]
       simp [dotProduct]
-    unfold Hagi.Probability.pmfMean at h
+    unfold Hagi.Math.pmfMean at h
     simp only [] at h
     rw [Finset.sum_congr rfl (fun v _ => by rw [hcoord (g θ v)]), hcoord] at h
-    unfold Hagi.Probability.pmfMean
+    unfold Hagi.Math.pmfMean
     exact h
-  rw [Hagi.Probability.pmfMean_piter_step_dist_sq _ B hB (g θ) _ θ z γ hm]
+  rw [Hagi.Math.pmfMean_piter_step_dist_sq _ B hB (g θ) _ θ z γ hm]
   have hcvx := Hagi.Model.CEGlobalConvergence.ceReg_strong_convex_ident X t lam θ z
   have hnn : 0 ≤ lam / 2 * ‖z - θ‖ ^ 2 := by positivity
   have hinner : Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
@@ -1126,8 +1127,8 @@ theorem ce_minibatch_step_dist_bound {V : Type} [Fintype V] [Nonempty V] [Decida
     (hg : ∀ θ v, g θ v = (Fintype.card V : ℝ) •
       (WithLp.toLp 2 (fun j => (Hagi.Prelude.softDef (X *ᵥ θ.ofLp) v
         - if v = t then 1 else 0) * X v j)) + lam • θ) :
-    Hagi.Probability.pmfMean (Hagi.Probability.piter
-        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+    Hagi.Math.pmfMean (Hagi.Math.piter
+        (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
       (fun s => ‖(θ - γ • ((B : ℝ)⁻¹ • ∑ i, g θ (s i))) - z‖ ^ 2)
       ≤ ‖θ - z‖ ^ 2
         - 2 * γ * (Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
@@ -1154,25 +1155,25 @@ theorem ce_minibatch_step_dist_bound {V : Type} [Fintype V] [Nonempty V] [Decida
     intro v
     rw [hg θ v]
     exact Hagi.Model.CEGlobalConvergence.ceReg_row_estimate_norm_sq_le X t lam θ v R (hrow v)
-  have hV : Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+  have hV : Hagi.Math.pmfMean (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
         (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
       ≤ 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 := by
-    have hmono := Hagi.Probability.pmfMean_mono (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) (f := fun v =>
+    have hmono := Hagi.Math.pmfMean_mono (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) (f := fun v =>
       ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
       (g := fun _ => 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2)
       (fun v _ => (hsq _ _).trans (by
         have h1 : 2 * ‖g θ v‖ ^ 2 ≤ 2 * (2 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2)) :=
           mul_le_mul_of_nonneg_left (hrowb v) (by norm_num : (0 : ℝ) ≤ 2)
         linarith))
-    rw [Hagi.Probability.pmfMean_add, Hagi.Probability.pmfMean_const,
-      Hagi.Probability.pmfMean_const] at hmono
+    rw [Hagi.Math.pmfMean_add, Hagi.Math.pmfMean_const,
+      Hagi.Math.pmfMean_const] at hmono
     exact hmono
   have hγ2 : 0 ≤ γ ^ 2 := sq_nonneg γ
   have hb : (0 : ℝ) < B := by exact_mod_cast hB
-  have hkey : ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+  have hkey : ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + Hagi.Math.pmfMean (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
         (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B
       ≤ (1 + 2 / B) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B := by
-    have hdiv : Hagi.Probability.pmfMean (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
+    have hdiv : Hagi.Math.pmfMean (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty)
           (fun v => ‖g θ v - Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B
         ≤ (4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B := div_le_div_of_nonneg_right hV hb.le
     have heq : (4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2) / B = 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B + 2 * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2 / B := by ring
@@ -1199,8 +1200,8 @@ theorem ce_minibatch_step_optimal {V : Type} [Fintype V] [Nonempty V] [Decidable
       + 4 * ((Fintype.card V : ℝ) ^ 2 * R ^ 2 + lam ^ 2 * ‖θ‖ ^ 2) / B)
     (hG : 0 < Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
       - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) :
-    Hagi.Probability.pmfMean (Hagi.Probability.piter
-        (Hagi.Probability.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
+    Hagi.Math.pmfMean (Hagi.Math.piter
+        (Hagi.Math.PMF.uniformOfFinset Finset.univ Finset.univ_nonempty) B)
       (fun s => ‖(θ - ((Hagi.Model.CEGlobalConvergence.ceReg X t lam θ
           - Hagi.Model.CEGlobalConvergence.ceReg X t lam z) /
           ((1 + 2 / (B : ℝ)) * ‖Hagi.Model.CEGlobalConvergence.ceGradReg X t lam θ‖ ^ 2

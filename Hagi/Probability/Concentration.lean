@@ -3,6 +3,7 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanHistory
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Probability.StochasticSafeStep
+open Hagi.Math
 
 /-!
 # Единый API радиуса/доверия концентрации

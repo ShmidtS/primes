@@ -8,6 +8,7 @@ import Hagi.Probability.PMFBridge
 import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Probability.FreedmanHistory
+open Hagi.Math
 
 /-!
 Конечное категориальное байесовское обусловливание и решения «ноль-один» для

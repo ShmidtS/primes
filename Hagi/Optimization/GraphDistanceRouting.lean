@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: HAGI_v2 formalization team
 -/
 import Hagi.Probability.RankedStopRouting
+open Hagi.Math
 
 /-!
 # Маршрутизация с рангованной остановкой по кратчайшей дистанции
@@ -83,7 +84,7 @@ noncomputable def shortestToTargetKernel [Fintype V]
     (G : SimpleGraph V) (target : V)
     (hreach : ∀ v, G.Reachable v target) : ℕ → V → PMF V :=
   fun _ v => if hv : v = target then PMF.pure target else
-    Hagi.Probability.PMF.uniformOfFinset (shorterNeighborFinset G target v)
+    Hagi.Math.PMF.uniformOfFinset (shorterNeighborFinset G target v)
       (shorterNeighborFinset_nonempty G target hreach hv)
 
 @[simp] theorem shortestToTargetKernel_target [Fintype V]
@@ -103,11 +104,11 @@ theorem mem_shortestToTargetKernel_support [Fintype V]
   constructor
   · intro hb
     by_contra hnot
-    rw [PMF.mem_support_iff, Hagi.Probability.PMF.uniformOfFinset_apply,
+    rw [PMF.mem_support_iff, Hagi.Math.PMF.uniformOfFinset_apply,
       ite_eq_right hnot] at hb
     exact hb rfl
   · intro hb
-    rw [PMF.mem_support_iff, Hagi.Probability.PMF.uniformOfFinset_apply,
+    rw [PMF.mem_support_iff, Hagi.Math.PMF.uniformOfFinset_apply,
       ite_eq_left hb]
     exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
 

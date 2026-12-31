@@ -8,6 +8,7 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanFamilyConfidence
 import Hagi.Probability.FreedmanHistory
 import Hagi.Probability.FreedmanMarkov
+open Hagi.Math
 
 /-!
 # Марковская доверительная оценка для конечного банка нормированных CE loss

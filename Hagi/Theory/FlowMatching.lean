@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Semantics.Split
 import Hagi.Probability.Freedman
 import Hagi.Theory.CEChain
+open Hagi.Math
 
 /-!
 # Сертифицированный мост к дискретному Flow Matching
@@ -70,7 +71,7 @@ Flow Matching for Generative Modeling) и сертифицированным
 
 namespace Hagi.Theory.FlowMatching
 
-open Hagi.Probability (pmfMean pmfMean_bind pmfMean_map pmfMean_sub
+open Hagi.Math (pmfMean pmfMean_bind pmfMean_map pmfMean_sub
   pmfMean_congr PMF.uniformOfFinset)
 open scoped BigOperators
 

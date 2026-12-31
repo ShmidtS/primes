@@ -10,6 +10,7 @@ import Hagi.State.CanonicalTrainState
 import Hagi.Theory.CEChain
 import Hagi.Theory.Compression
 import Hagi.Unified.StochasticCELearning
+open Hagi.Math
 
 /-!
 # Центральный стохастический безопасный шаг с радиусом Фридмана

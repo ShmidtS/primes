@@ -3,6 +3,7 @@ import Hagi.Model.BatchCEDescentResidualNorm
 import Hagi.Probability.FiniteFamilyConfidenceEmpirical
 
 import Hagi.Model.CEGroupedScale
+open Hagi.Math
 
 
 /-!

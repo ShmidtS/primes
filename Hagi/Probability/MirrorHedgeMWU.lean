@@ -13,6 +13,7 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Math.Foundations.Hoeffding
+open Hagi.Math
 
 
 /-!

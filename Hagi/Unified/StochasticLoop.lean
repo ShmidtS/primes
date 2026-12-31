@@ -6,6 +6,7 @@ import Hagi.Probability.Freedman
 import Hagi.Unified.CertifiedLoop
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Probability.StochasticSafeStep
+open Hagi.Math
 
 /-!
 # StochasticLoop — стохастический certified loop через ядерный адаптер

@@ -5,6 +5,7 @@ Authors: HAGI_v2 formalization team
 -/
 import Hagi.Research.SchellingPercolation
 import Hagi.Probability.MarkovPathSupport
+open Hagi.Math
 
 /-!
 Карантин (происхождение): архивный исследовательский код вне сборки по умолчанию; не живой код.
@@ -151,7 +152,7 @@ noncomputable def uniformNeighborKernel [Fintype V] (G : SimpleGraph V)
     [SimpleGraph.LocallyFinite G]
     (hne : ∀ v, (G.neighborFinset v).Nonempty) : V → PMF V := by
   classical
-  exact fun v => Hagi.Probability.PMF.uniformOfFinset (G.neighborFinset v) (hne v)
+  exact fun v => Hagi.Math.PMF.uniformOfFinset (G.neighborFinset v) (hne v)
 
 /-- Равномерная маршрутизация с непустыми соседями имеет в качестве поддержки ровно
 рёбра графа; в частности, пары с собой и прочие не-рёбра исключены. -/
@@ -166,13 +167,13 @@ theorem uniformNeighborKernel_support [Fintype V] (G : SimpleGraph V)
     have hmem : b ∈ G.neighborFinset a := by
       by_contra hnot
       rw [PMF.mem_support_iff, uniformNeighborKernel,
-        Hagi.Probability.PMF.uniformOfFinset_apply, ite_eq_right hnot] at hb
+        Hagi.Math.PMF.uniformOfFinset_apply, ite_eq_right hnot] at hb
       exact hb rfl
     exact (G.mem_neighborFinset a b).mp hmem
   · intro hab
     have hmem : b ∈ G.neighborFinset a := (G.mem_neighborFinset a b).mpr hab
     rw [PMF.mem_support_iff, uniformNeighborKernel,
-      Hagi.Probability.PMF.uniformOfFinset_apply, ite_eq_left hmem]
+      Hagi.Math.PMF.uniformOfFinset_apply, ite_eq_left hmem]
     exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
 
 /-- Равномерная маршрутизация в неизолированных вершинах и чистая строка в
@@ -182,7 +183,7 @@ noncomputable def neighborOrStayKernel [Fintype V] (G : SimpleGraph V)
     [SimpleGraph.LocallyFinite G] : V → PMF V := by
   classical
   exact fun v => if hv : (G.neighborFinset v).Nonempty then
-    Hagi.Probability.PMF.uniformOfFinset (G.neighborFinset v) hv
+    Hagi.Math.PMF.uniformOfFinset (G.neighborFinset v) hv
   else PMF.pure v
 
 /-- Смежности достаточно для поддержки в полном ядре «сосед или остаться». -/
@@ -194,7 +195,7 @@ theorem neighborOrStayKernel_adjSupported [Fintype V]
   have hmem : b ∈ G.neighborFinset a := (G.mem_neighborFinset a b).mpr hab
   have hne : (G.neighborFinset a).Nonempty := ⟨b, hmem⟩
   rw [PMF.mem_support_iff, neighborOrStayKernel, dite_eq_left hne,
-    Hagi.Probability.PMF.uniformOfFinset_apply, ite_eq_left hmem]
+    Hagi.Math.PMF.uniformOfFinset_apply, ite_eq_left hmem]
   exact ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _)
 
 /-- В изолированной вершине реальная строка PMF является чистым PMF. -/

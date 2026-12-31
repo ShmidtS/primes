@@ -7,6 +7,7 @@ import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.PMFBridge
 import Hagi.Probability.FreedmanAdaptive
 import Hagi.Probability.FreedmanMarkov
+open Hagi.Math
 
 
 /-!
@@ -17,7 +18,7 @@ import Hagi.Probability.FreedmanMarkov
 
 ## Манифест SSOT
 
-* `Hagi.Probability.pmfMean` (Freedman) — канонический
+* `Hagi.Math.pmfMean` (Freedman) — канонический
   словарь ожиданий на Mathlib-типе `PMF`; наибольшая потребительская
   база; мосты в меры уже есть (`Hagi.Probability.toPMF`,
   `Hagi.Unified.pmfMean_eq_integral`).

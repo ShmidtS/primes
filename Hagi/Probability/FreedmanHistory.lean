@@ -7,6 +7,7 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.Azuma
 import Mathlib
 import Hagi.Probability.FreedmanMarkov
+open Hagi.Math
 
 /-!
 # HistoryPath — подъём цепи Маркова на пространство путей

@@ -8,6 +8,7 @@ import Hagi.State.TrainTrajectory
 import Hagi.Step.NoisyPL
 import Hagi.Unified.StochasticLoop
 import Mathlib.Tactic
+open Hagi.Math
 
 
 /-!

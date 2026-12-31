@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Probability.Freedman
 import Hagi.Unified.AnytimeMartingale
+open Hagi.Math
 
 /-!
 # Мост между конечными PMF и MeasureTheory
@@ -102,8 +103,8 @@ pmfMean* — в стиле башни 1, выраженные как суммы 
 theorem supermartingale_of_pmfMean_nonincreasing (p : PMF Ω)
     (hadp : StronglyAdapted 𝒢 f)
     (hmono : ∀ i (s : Set Ω), MeasurableSet[𝒢 i] s →
-      Hagi.Probability.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) ≤
-      Hagi.Probability.pmfMean p (fun ω => s.indicator (f i) ω)) :
+      Hagi.Math.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) ≤
+      Hagi.Math.pmfMean p (fun ω => s.indicator (f i) ω)) :
     Supermartingale f 𝒢 p.toMeasure := by
   refine supermartingale_of_setIntegral_succ_le hadp ?_ ?_
   · intro i
@@ -118,10 +119,10 @@ theorem supermartingale_of_pmfMean_nonincreasing (p : PMF Ω)
         = ∫ ω, s.indicator (f i) ω ∂(p.toMeasure) :=
       (integral_indicator hs0).symm
     have hC : ∫ ω, s.indicator (f (i + 1)) ω ∂(p.toMeasure)
-        = Hagi.Probability.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) := by
+        = Hagi.Math.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) := by
       rw [Hagi.Probability.pmfMean_eq_integral]
     have hD : ∫ ω, s.indicator (f i) ω ∂(p.toMeasure)
-        = Hagi.Probability.pmfMean p (fun ω => s.indicator (f i) ω) := by
+        = Hagi.Math.pmfMean p (fun ω => s.indicator (f i) ω) := by
       rw [Hagi.Probability.pmfMean_eq_integral]
     rw [hA, hB, hC, hD]
     exact hmono i s hs
@@ -136,9 +137,9 @@ theorem supermartingale_of_pmfMean_nonincreasing (p : PMF Ω)
 theorem pmfMean_anytime_false_alarm (p : PMF Ω) {δ : ℝ} (hδ : 0 < δ)
     (hadp : StronglyAdapted 𝒢 f) (hnn : ∀ i, 0 ≤ f i)
     (hmono : ∀ i (s : Set Ω), MeasurableSet[𝒢 i] s →
-      Hagi.Probability.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) ≤
-      Hagi.Probability.pmfMean p (fun ω => s.indicator (f i) ω))
-    (h0 : Hagi.Probability.pmfMean p (f 0) ≤ 1) (n : ℕ) :
+      Hagi.Math.pmfMean p (fun ω => s.indicator (f (i + 1)) ω) ≤
+      Hagi.Math.pmfMean p (fun ω => s.indicator (f i) ω))
+    (h0 : Hagi.Math.pmfMean p (f 0) ≤ 1) (n : ℕ) :
     p.toMeasure.real {ω | ∃ t ∈ Finset.range (n + 1), δ⁻¹ ≤ f t ω} ≤ δ :=
   Hagi.Unified.ville_anytime_false_alarm
     (supermartingale_of_pmfMean_nonincreasing p hadp hmono)

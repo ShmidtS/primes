@@ -2238,6 +2238,26 @@ max **`+0.00146`**; после реплея `2.1249`, без `2.3388`. Знач�
 граница `compute_scaling_lower_bound` достигается только в нём (случай равенства → квадрат
 `(n'√a − m'√b)² = 0`). Вне модели `a/m + b/n` существование Парето-точки по-прежнему не доказано.
 
+**`P2-371` — сплит god-файла `FreedmanMarkov` (3831 → 3025 строк).**
+Блок `PmfMean` (807 строк, перенос из `openai/math`) вынесен в новый слой-0 модуль
+`Hagi/Math/FreedmanPmfMean.lean` — он самодостаточен (только `Mathlib`, без
+`Hagi.Probability.*`), поэтому законно живёт в `Math` (слой 0), а `FreedmanMarkov` (слой 2)
+его импортирует (`LayerLint` доволен: импорт строго ниже). Имя блока переименовано
+`Hagi.Probability.*` → `Hagi.Math.*` (иначе `NsLint` требует namespace по папке;
+поэтому 24-строчный baseline `NsLint` НЕ трогали — «сжимающаяся база» осталась 24/24).
+Следствия правки: `open Hagi.Math` в 20 файлах-импортёрах (включая явный список `open
+Hagi.Math (pmfMean …)` в `Theory/FlowMatching`), квалифицированные ссылки
+`Hagi.Probability.pmfMean`/`Hagi.Probability.PMF.uniformOfFinset` → `Hagi.Math.*`
+(в т.ч. в `docs/UNIFIED-THEORY.md`). Честная ошибка по ходу: слепая префиксная замена
+задела `Hagi.Probability.pmfMean_eq_integral` (он объявлен в `Unified/FiniteMeasureBridge`,
+не перенесён) — откачено; вывод: замену имён делать по точному списку объявлений, а не
+префиксом (`pX` — префикс `pX_eq`). Модулей 949 → 950, теорем 10 560 (без изменений),
+`WARNLINT` linewidth 1782 → 1780, `CI: PASS`, `NSLINT: PASS (24/24)`.
+Урок: `LayerLint` = «часть god-файла слоя N → файл слоя < N», а `NsLint` = «namespace по
+папке»; вместе они означают: **сплит god-файла = перенос + переименование namespace +
+`open` у импортёров**. Тот же приём применим к отложенному переименованию
+`Math/Foundations → Hagi.Foundations` (там `Hagi.Foundations` уже в baseline).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
