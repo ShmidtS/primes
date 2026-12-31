@@ -450,4 +450,64 @@ theorem ville_stop_on_good {V : Type} [Fintype V] [Nonempty V]
       prodPq_union_le _ (fun i => ⟨fun v => hq0 v, hq1⟩) _ _
     _ ≤ 1 / a + prodPq (fun _ : Fin n => q) (fun ω => ¬ G ω) := add_le_add hv (le_refl _)
 
+
+
+/-- Сумма по `Bool` для симметричного `±c` равна `cosh(λc)`. -/
+theorem bool_sym_sum_eq (c lam : ℝ) :
+    (∑ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c)))
+      = Real.cosh (lam * c) := by
+  rw [Fintype.sum_bool]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  rw [show lam * -c = -(lam * c) by ring, Real.cosh_eq]
+  ring
+
+/-- **Отрицательный результат: plug-in эмпирическая дисперсия без пола нарушает
+    посылку Вилье.** Пустая история даёт `σ̂² = 0` ⇒ `κ = 0`, а на симметричном `±c`
+    условное `E[e^{λd−κ}] = cosh(λc) > 1`. То есть running sample variance сама по себе
+    не даёт условного `E[e^{λd−κ}] ≤ 1` ни для какой истории. -/
+theorem plugin_empvar_zero_fails (c lam : ℝ) (hc : 0 < c) (hlam : 0 < lam) :
+    1 < (∑ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - 0)) := by
+  rw [show (∑ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - 0))
+      = Real.cosh (lam * c) by
+    have h : ∀ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - 0)
+        = (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c)) := fun v => by ring_nf
+    rw [Finset.sum_congr rfl fun v _ => h v, bool_sym_sum_eq]]
+  have hpos : 0 < lam * c := mul_pos hlam hc
+  have h1 : 1 < Real.exp (lam * c) := Real.one_lt_exp_iff.mpr hpos
+  have hne : Real.exp (lam * c) ≠ 1 := by linarith
+  have hsq : 0 < (Real.exp (lam * c) - 1) ^ 2 := by positivity
+  have hkey : 0 < Real.exp (lam * c) - 2 + Real.exp (-(lam * c)) := by
+    have he : (Real.exp (lam * c) - 1) ^ 2 / Real.exp (lam * c)
+        = Real.exp (lam * c) - 2 + Real.exp (-(lam * c)) := by
+      rw [Real.exp_neg]; field_simp; ring
+    rw [← he]; positivity
+  rw [Real.cosh_eq]
+  linarith
+
+/-- **Дуальная форма: у plug-in есть обязательный пол.** Если при `κ` условное
+    `E[e^{λd−κ}] ≤ 1` выполняется на худшем случае `±c`, то `κ ≥ ln cosh(λc)`.
+    Иной эмпирический `κ` без такого пола невалиден. -/
+theorem plugin_needs_floor (c lam κ : ℝ)
+    (h : (∑ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - κ)) ≤ 1) :
+    Real.log (Real.cosh (lam * c)) ≤ κ := by
+  have hsum : (∑ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - κ))
+      = Real.cosh (lam * c) * Real.exp (-κ) := by
+    have hstep : ∀ v : Bool, (1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c) - κ)
+        = Real.exp (-κ) * ((1 / 2 : ℝ) * Real.exp (lam * (if v then c else -c))) := by
+      intro v; rw [mul_left_comm, ← Real.exp_add]; ring_nf
+    rw [Finset.sum_congr rfl fun v _ => hstep v, ← Finset.mul_sum, bool_sym_sum_eq, mul_comm]
+  rw [hsum] at h
+  have hcosh : 0 < Real.cosh (lam * c) := Real.cosh_pos _
+  have hexp : 0 < Real.exp (-κ) := Real.exp_pos _
+  have h2 : Real.cosh (lam * c) ≤ Real.exp κ := by
+    have hdiv : Real.cosh (lam * c) * Real.exp (-κ) / Real.exp (-κ) ≤ 1 / Real.exp (-κ) :=
+      div_le_div_of_nonneg_right h hexp.le
+    rw [mul_div_assoc, div_self hexp.ne', mul_one] at hdiv
+    have e : 1 / Real.exp (-κ) = Real.exp κ := by
+      rw [Real.exp_neg]; field_simp
+    rwa [e] at hdiv
+  calc Real.log (Real.cosh (lam * c)) ≤ Real.log (Real.exp κ) :=
+        Real.log_le_log hcosh h2
+    _ = κ := Real.log_exp κ
+
 end Hagi.Probability.DiscreteVilleConditional
