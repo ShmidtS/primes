@@ -89,4 +89,17 @@ theorem counting_sequence_bound {V : Type*} [Fintype V] [Nonempty V] (n : ℕ) {
   rw [hc] at h
   rwa [Real.log_div (by positivity) hMpos.ne', Real.log_pow] at h
 
+/-- **Цена сокращения данных.** Дефицит счётной границы `log M / n` убывает с ростом `n`:
+    при `0 < n₁ ≤ n₂` и `M ≥ 1` выполнено `log M / n₂ ≤ log M / n₁`. Значит меньшее число
+    символов (`N_eff ≤ N`, глава 8.1.1) поднимает дефицит ровно в `n₂/n₁` раз. -/
+theorem counting_deficit_antitone {M : ℕ} (hM : 1 ≤ M) {n₁ n₂ : ℕ} (h1 : 0 < n₁)
+    (hle : n₁ ≤ n₂) :
+    Real.log (M : ℝ) / (n₂ : ℝ) ≤ Real.log (M : ℝ) / (n₁ : ℝ) := by
+  have hn1 : (0 : ℝ) < (n₁ : ℝ) := by exact_mod_cast h1
+  have hnle : (n₁ : ℝ) ≤ (n₂ : ℝ) := by exact_mod_cast hle
+  have hMpos : (0 : ℝ) ≤ Real.log (M : ℝ) := by
+    have h1M : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM
+    exact Real.log_nonneg h1M
+  exact div_le_div_of_nonneg_left hMpos hn1 hnle
+
 end Hagi.Probability.CountingLowerBound
