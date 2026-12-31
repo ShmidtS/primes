@@ -202,6 +202,7 @@ import Hagi.Autonomy.Insight
 import Hagi.Unified.LinkedProjects
 import Hagi.Unified.Liveness
 import Hagi.Probability.ConditionalSuccess
+import Hagi.Probability.CountingLowerBound
 import Hagi.Probability.FisherRowScore
 import Hagi.Probability.GaugeUniqueness
 import Hagi.Probability.ExportEqualize
