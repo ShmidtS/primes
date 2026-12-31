@@ -196,4 +196,97 @@ theorem fiberParams_ratio_d64_gt_046 : 0.46 < (fiberParams 64 1 : ℝ) / fiberPa
   rw [fiberParams_ratio_d64]
   norm_num
 
+
+
+
+/-- Дополнение вектора нулями: старые координаты на местах, новые — нули. -/
+def padVec (h : Fin d → ℝ) : Fin (d + δ) → ℝ :=
+  fun i => if hi : i.val < d then h ⟨i.val, hi⟩ else 0
+
+/-- Дополнение матрицы нулевыми СТРОКАМИ (входы волокна `A_h`: `d×r → (d+δ)×r`). -/
+def padRows (A : Fin d → Fin r → ℝ) : Fin (d + δ) → Fin r → ℝ :=
+  fun i j => if hi : i.val < d then A ⟨i.val, hi⟩ j else 0
+
+/-- Дополнение матрицы нулевыми СТОЛБЦАМИ (выходы волокна `B_h`: `r×d → r×(d+δ)`). -/
+def padCols (B : Fin r → Fin d → ℝ) : Fin r → Fin (d + δ) → ℝ :=
+  fun j k => if hk : k.val < d then B j ⟨k.val, hk⟩ else 0
+
+/-- Матрично-векторное произведение `h·A`: строка на матрицу. -/
+def vecMul (h : Fin d → ℝ) (A : Fin d → Fin r → ℝ) (j : Fin r) : ℝ :=
+  ∑ i, h i * A i j
+
+/-- Выход волокна: `h + σ(h·A)·B`, где `σ` (`silu`) действует покомпонентно на `r`-мерный
+    вектор `h·A`. Форма соответствует `optimal_lm.py:1885` (`h + silu(h @ A_h) @ B_h`). -/
+noncomputable def fiberOut (σ : ℝ → ℝ) (A : Fin d → Fin r → ℝ) (B : Fin r → Fin d → ℝ)
+    (h : Fin d → ℝ) : Fin d → ℝ :=
+  fun k => h k + ∑ j, σ (vecMul h A j) * B j k
+
+/-- **Сумма с нулевыми строками не меняется**: `Σ_i (padVec h)_i · (padRows A)_i j = (h·A)_j`.
+    Разложение суммы `Fin (d+δ)` на `range d` + `range δ` (`Finset.sum_range_add`), хвост — нули. -/
+lemma sum_padVec_mul (h : Fin d → ℝ) (A : Fin d → Fin r → ℝ) (j : Fin r) :
+    (∑ i : Fin (d + δ), padVec h i * padRows A i j) = vecMul h A j := by
+  have h1 : (∑ i : Fin (d + δ), padVec h i * padRows A i j)
+      = ∑ i : Fin (d + δ),
+        (if hi : i.val < d + δ then padVec h ⟨i.val, hi⟩ * padRows A ⟨i.val, hi⟩ j else 0) := by
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [dif_pos i.isLt]
+  rw [h1]
+  rw [Fin.sum_univ_eq_sum_range (fun i : ℕ =>
+    if hi : i < d + δ then padVec h ⟨i, hi⟩ * padRows A ⟨i, hi⟩ j else 0)]
+  rw [Finset.sum_range_add]
+  have hzero : ∑ x ∈ Finset.range δ,
+      (if hi : d + x < d + δ then padVec h ⟨d + x, hi⟩ * padRows A ⟨d + x, hi⟩ j else 0)
+      = 0 := by
+    apply Finset.sum_eq_zero
+    intro x hx
+    simp only [Finset.mem_range] at hx
+    have hlt : d + x < d + δ := by omega
+    have hnlt : ¬ (d + x < d) := by omega
+    rw [dif_pos hlt]
+    simp [padVec, padRows, hnlt]
+  rw [hzero, add_zero]
+  have hL : (∑ x ∈ Finset.range d,
+      (if hi : x < d + δ then padVec h ⟨x, hi⟩ * padRows A ⟨x, hi⟩ j else 0))
+      = ∑ x ∈ Finset.range d, (if hi : x < d then h ⟨x, hi⟩ * A ⟨x, hi⟩ j else 0) := by
+    apply Finset.sum_congr rfl
+    intro x hx
+    simp only [Finset.mem_range] at hx
+    have hlt : x < d + δ := by omega
+    rw [dif_pos hlt, dif_pos hx]
+    simp [padVec, padRows, hx]
+  rw [hL]
+  rw [← Fin.sum_univ_eq_sum_range (fun i : ℕ =>
+    if hi : i < d then h ⟨i, hi⟩ * A ⟨i, hi⟩ j else 0)]
+  unfold vecMul
+  apply Finset.sum_congr rfl
+  intro i _
+  simp
+
+
+/-- **Расширение волокна нулевыми блоками сохраняет выход** (закрывает пункт UNIFIED-THEORY,
+    «не формализовано», `unified.py:1676`): если `A_h` дополнена нулевыми строками,
+    `B_h` — нулевыми столбцами, а вход `h` — нулями, то выход волокна
+    `h + silu(h·A)·B` в расширенных координатах равен дополнению старого выхода нулями.
+    Следствие: логиты и CE не меняются (функциональный рост `function_preserving_growth`). -/
+theorem fiberOut_widen (σ : ℝ → ℝ) (A : Fin d → Fin r → ℝ) (B : Fin r → Fin d → ℝ)
+    (h : Fin d → ℝ) :
+    fiberOut (d := d + δ) σ (padRows (δ := δ) A) (padCols (δ := δ) B) (padVec (δ := δ) h)
+      = padVec (δ := δ) (fiberOut σ A B h) := by
+  funext k
+  have hinner : ∀ j : Fin r,
+      vecMul (d := d + δ) (padVec (δ := δ) h) (padRows (δ := δ) A) j = vecMul h A j :=
+    fun j => sum_padVec_mul (δ := δ) h A j
+  have hsum : (∑ j : Fin r,
+        σ (vecMul (d := d + δ) (padVec (δ := δ) h) (padRows (δ := δ) A) j) * padCols (δ := δ) B j k)
+      = ∑ j : Fin r, σ (vecMul h A j) * padCols (δ := δ) B j k := by
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [hinner j]
+  unfold fiberOut
+  rw [hsum]
+  by_cases hk : k.val < d
+  · simp only [padVec, padCols, dif_pos hk]
+  · simp [padVec, padCols, hk]
+
 end Hagi.Architecture
