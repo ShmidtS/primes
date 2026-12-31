@@ -1768,4 +1768,102 @@ theorem few_failures_cert (τ δ q : ℝ) (n k : ℕ) (hτ0 : 0 < τ) (hτ1 : τ
           (sum_choose_le n k hn1) (by positivity) (pow_nonneg (show (0 : ℝ) ≤ 1 - τ by linarith) _)
     _ ≤ δ := few_failures_count τ δ n k hτ0 hτ1 hδ hk hn
 
+
+open Hagi.Prelude in
+/-- Разложение взаимного зазора: `I = Σ p log p − Σ m1 log m1 − Σ m2 log m2`. -/
+theorem mutualGap_decomp {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty X] [Nonempty Y]
+    (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) :
+    mutualGap p
+      = (∑ z, p z * Real.log (p z))
+        - (∑ x, marg1 p x * Real.log (marg1 p x))
+        - (∑ y, marg2 p y * Real.log (marg2 p y)) := by
+  have hm1pos : ∀ x, 0 < marg1 p x := fun x =>
+    Finset.sum_pos (fun y _ => hp (x, y)) ⟨Classical.arbitrary Y, Finset.mem_univ _⟩
+  have hm2pos : ∀ y, 0 < marg2 p y := fun y =>
+    Finset.sum_pos (fun x _ => hp (x, y)) ⟨Classical.arbitrary X, Finset.mem_univ _⟩
+  have hterm : ∀ z : X × Y, p z * Real.log (p z / (marg1 p z.1 * marg2 p z.2))
+      = p z * Real.log (p z) - p z * Real.log (marg1 p z.1) - p z * Real.log (marg2 p z.2) := by
+    intro z
+    have h1 : 0 < marg1 p z.1 * marg2 p z.2 := mul_pos (hm1pos z.1) (hm2pos z.2)
+    rw [Real.log_div (hp z).ne' h1.ne', Real.log_mul (hm1pos z.1).ne' (hm2pos z.2).ne']
+    ring
+  have hA : (∑ z : X × Y, p z * Real.log (marg1 p z.1))
+      = ∑ x, marg1 p x * Real.log (marg1 p x) := by
+    rw [Fintype.sum_prod_type]
+    simp only [marg1]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Finset.sum_mul]
+  have hB : (∑ z : X × Y, p z * Real.log (marg2 p z.2))
+      = ∑ y, marg2 p y * Real.log (marg2 p y) := by
+    rw [Fintype.sum_prod_type]
+    rw [Finset.sum_comm]
+    simp only [marg2]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    rw [Finset.sum_mul]
+  unfold mutualGap
+  simp only [klDef]
+  simp_rw [hterm]
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, hA, hB]
+
+/-- **Потолок выигрыша от контекста: `I(X;Y) ≤ H(Y) ≤ log card Y`.**
+    Взаимный зазор (выигрыш над независимым предиктором) не превосходит энтропии
+    цели и потому — логарифма числа значений. Мост между «сколько даёт контекст»
+    и «сколько различимых ответов»: никакой предиктор не выигрывает больше `log|Y|`. -/
+theorem mutualGap_le_log_card {X Y : Type*} [Fintype X] [Fintype Y]
+    [Nonempty X] [Nonempty Y] (p : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1) :
+    mutualGap p ≤ Real.log (Fintype.card Y) := by
+  classical
+  have hdec := mutualGap_decomp p hp
+  have hj := joint_entropy_ge_marginal p hp hsum
+  have hm2pos : ∀ y, 0 ≤ marg2 p y := fun y =>
+    Finset.sum_nonneg fun x _ => (hp (x, y)).le
+  have hm2sum : ∑ y, marg2 p y = 1 := by
+    simp only [marg2]
+    rw [Finset.sum_comm]
+    simpa [Fintype.sum_prod_type] using hsum
+  have hH := Hagi.Prelude.sum_negMulLog_le_log_card (marg2 p) hm2pos hm2sum
+  have hneg : (∑ y, Real.negMulLog (marg2 p y)) = -∑ y, marg2 p y * Real.log (marg2 p y) := by
+    rw [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    unfold Real.negMulLog
+    ring
+  have hj' : (∑ z : X × Y, p z * Real.log (p z))
+      ≤ ∑ x, marg1 p x * Real.log (marg1 p x) := by
+    simpa [marg1] using hj
+  have h1 : mutualGap p ≤ -∑ y, marg2 p y * Real.log (marg2 p y) := by
+    rw [hdec]; linarith
+  rw [hneg] at hH
+  linarith
+
+/-- Симметрия: зазор не меняется при перестановке координат. -/
+theorem mutualGap_swap {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty X] [Nonempty Y]
+    (p : X × Y → ℝ) (hp : ∀ z, 0 < p z) :
+    mutualGap (fun z : Y × X => p (z.2, z.1)) = mutualGap p := by
+  have hp' : ∀ z : Y × X, 0 < (fun z : Y × X => p (z.2, z.1)) z := fun z => hp (z.2, z.1)
+  rw [mutualGap_decomp _ hp', mutualGap_decomp p hp]
+  have e1 : marg1 (fun z : Y × X => p (z.2, z.1)) = marg2 p := by
+    funext y; rfl
+  have e2 : marg2 (fun z : Y × X => p (z.2, z.1)) = marg1 p := by
+    funext x; rfl
+  have e3 : (∑ z : Y × X, (fun z : Y × X => p (z.2, z.1)) z
+        * Real.log ((fun z : Y × X => p (z.2, z.1)) z))
+      = ∑ z : X × Y, p z * Real.log (p z) := by
+    rw [Fintype.sum_prod_type, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [e1, e2, e3]
+  ring
+
+/-- **Тот же потолок с другой стороны: `I ≤ log|X|`.** -/
+theorem mutualGap_le_log_card_left {X Y : Type*} [Fintype X] [Fintype Y]
+    [Nonempty X] [Nonempty Y] (p : X × Y → ℝ)
+    (hp : ∀ z, 0 < p z) (hsum : ∑ z, p z = 1) :
+    mutualGap p ≤ Real.log (Fintype.card X) := by
+  classical
+  have hsum' : ∑ z : Y × X, p (z.2, z.1) = 1 := by
+    rw [Fintype.sum_prod_type, Finset.sum_comm, ← Fintype.sum_prod_type]
+    exact hsum
+  have h := mutualGap_le_log_card (fun z : Y × X => p (z.2, z.1))
+    (fun z => hp (z.2, z.1)) hsum'
+  rwa [mutualGap_swap p hp] at h
+
 end Hagi.Probability
