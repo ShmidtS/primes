@@ -260,4 +260,76 @@ theorem sq_fixes_livePE3_overshoot :
   refine ⟨livePE3_overshoots_one, ?_⟩
   exact sq_le_one (by norm_num)
 
+/-! ## Композиция `Sq³·T2²`: оба множителя — самопереводы `[0,1]`, значит цепочка сертифицируема
+
+Отчёт о C-прототипе предложил композицию `Sq` (трижды) и `T2` (дважды) как замену живому
+`livePE3`. Здесь показано, что **оба** многочлена — самопереводы `[0,1]` (`Sq` и `T2` имеют
+производные точные квадраты и `p(1) = 1`), поэтому **любая** их композиция остаётся в `[0,1]`:
+сертификат `BH = 1` получается бесплатно, в отличие от `livePE3`, который доказуемо
+перелетает (`livePE3_overshoots_one`). -/
+
+/-- Второй многочлен композиции: `T2 = (15/8, −10/8, 3/8)`. -/
+noncomputable def t2 : ℝ → ℝ := fun x => p5 (15/8) (-10/8) (3/8) x
+
+/-- Производная `T2` — тоже **точный квадрат**: `15/8·(1−x²)²`, поэтому `T2` монотонен. -/
+theorem t2_hasDerivAt (x : ℝ) : HasDerivAt t2 (15/8 * (1 - x ^ 2) ^ 2) x := by
+  have h : t2 = fun y => (15/8) * y + (-10/8) * y ^ 3 + (3/8) * y ^ 5 := by
+    funext y; simp only [t2, p5]
+  rw [h]
+  have d1 : HasDerivAt (fun y : ℝ => (15/8) * y) (15/8) x := by
+    simpa using (hasDerivAt_id x).const_mul (15/8)
+  have d3 : HasDerivAt (fun y : ℝ => (-10/8) * y ^ 3) ((-10/8) * (3 * x ^ 2)) x := by
+    have := (hasDerivAt_pow 3 x).const_mul (-10/8); simpa using this
+  have d5 : HasDerivAt (fun y : ℝ => (3/8) * y ^ 5) ((3/8) * (5 * x ^ 4)) x := by
+    have := (hasDerivAt_pow 5 x).const_mul (3/8); simpa using this
+  have s := (d1.add d3).add d5
+  convert s using 1
+  ring
+
+theorem t2_monotone : Monotone t2 := by
+  apply monotone_of_deriv_nonneg
+  · intro x; exact (t2_hasDerivAt x).differentiableAt
+  · intro x
+    rw [(t2_hasDerivAt x).deriv]
+    positivity
+
+theorem t2_fix_one : t2 1 = 1 := by simp only [t2, p5]; norm_num
+
+theorem t2_le_one {x : ℝ} (hx1 : x ≤ 1) : t2 x ≤ 1 := by
+  have h := t2_monotone hx1
+  rwa [t2_fix_one] at h
+
+theorem t2_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ t2 x := by
+  have h : t2 x = x * (3 * (x ^ 2 - 5 / 3) ^ 2 + 20 / 3) / 8 := by
+    simp only [t2, p5]; ring
+  rw [h]
+  have h2 : 0 ≤ 3 * (x ^ 2 - 5 / 3) ^ 2 + 20 / 3 := by positivity
+  positivity
+
+/-- **`T2` переводит `[0,1]` в себя** — как и `Sq`. -/
+theorem t2_polarCert : PolarStepCert (15/8) (-10/8) (3/8) 0 1 0 1 := by
+  intro x hx0 hx1
+  exact ⟨t2_nonneg hx0, t2_le_one hx1⟩
+
+/-- **Композиция `Sq³` затем `T2²` сертифицируема**: `[0,1]` в себя, перелёта нет. -/
+theorem sq3t2_chainCert :
+    PolarChainCert 0 1
+      [((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)),
+       ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ)),
+       ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ))] 0 1 :=
+  PolarChainCert.cons sq_polarCert (PolarChainCert.cons sq_polarCert
+    (PolarChainCert.cons sq_polarCert (PolarChainCert.cons t2_polarCert
+      (PolarChainCert.cons t2_polarCert
+        (PolarChainCert.nil (lo := (0:ℝ)) (hi := (1:ℝ)) (BL := 0) (BH := 1) le_rfl le_rfl)))))
+
+/-- **Композиция не перелетает там, где `livePE3` перелетает**: при `x = 3/5` живая цепочка
+    даёт `> 1`, композиция — `≤ 1`. -/
+theorem sq3t2_vs_livePE3 :
+    1 < p5Chain livePE3 (3 / 5 : ℝ) ∧
+      p5Chain [((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)),
+        ((9/4 : ℝ), (-5/2 : ℝ), (5/4 : ℝ)), ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ)),
+        ((15/8 : ℝ), (-10/8 : ℝ), (3/8 : ℝ))] (3 / 5 : ℝ) ≤ 1 := by
+  refine ⟨livePE3_overshoots_one, ?_⟩
+  norm_num [p5Chain, p5]
+
 end Hagi.Optimization.NewtonSchulzCompose
