@@ -358,4 +358,55 @@ theorem waterfill_level_scale {m : ℕ} (Δ : Fin m → ℝ) (c r : ℝ) (hc : c
   rw [Finset.sum_congr rfl (fun j _ => share_scale_inv c (Δ j) r hc)]
   exact hroot
 
+
+
+/-- Для `c = 1` и `1 − r/Δ ≥ 0` квота равна квадрату: `share 1 Δ r = (1 − r/Δ)²`. -/
+theorem share_one_of_nonneg (Δ r : ℝ) (h : 0 ≤ 1 - r / Δ) :
+    share 1 Δ r = (1 - r / Δ) ^ 2 := by
+  unfold share
+  rw [max_eq_right h]
+  norm_num
+
+/-- Частный случай `Δ = 1`. -/
+theorem share_one_one_r (r : ℝ) (h : 0 ≤ 1 - r) : share 1 1 r = (1 - r) ^ 2 := by
+  rw [share_one_of_nonneg 1 r (by simpa using h)]
+  norm_num
+
+/-- Значение квоты при `Δ = 1`, `r = 1 − 1/√2` равно `1/2`. -/
+theorem share_one_one_sqrt :
+    share 1 (1 : ℝ) (1 - 1 / Real.sqrt 2) = 1 / 2 := by
+  have hp : (0 : ℝ) < 1 / Real.sqrt 2 := by positivity
+  have hsq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  rw [share_one_one_r _ (by linarith)]
+  rw [show 1 - (1 - 1 / Real.sqrt 2) = 1 / Real.sqrt 2 by ring, div_pow, one_pow, hsq2]
+
+/-- **Контрпример к мультидоменной монотонности КВОТЫ.** Две стоимости растут
+    поточечно (`(1,1) → (1,2)`), уровень водонапорения растёт (`1 − 1/√2 → 2/5`),
+    но квота первого домена **падает** (`1/2 → 9/25`). `waterfill_quota_mono` требует,
+    чтобы менялась ОДНА стоимость; при росте нескольких квота немонотонна. -/
+theorem waterfill_quota_not_mono_two :
+    ∃ (Δ Δ' : Fin 2 → ℝ) (r r' : ℝ),
+      (∀ j, 0 < Δ j) ∧ (∀ j, 0 < Δ' j) ∧ (∀ j, Δ j ≤ Δ' j) ∧
+      (∑ j, share 1 (Δ j) r = 1) ∧ (∑ j, share 1 (Δ' j) r' = 1) ∧
+      share 1 (Δ' 0) r' < share 1 (Δ 0) r := by
+  refine ⟨fun _ => (1 : ℝ), fun j => if j = 0 then (1 : ℝ) else 2,
+      1 - 1 / Real.sqrt 2, 2 / 5, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro j; norm_num
+  · intro j; fin_cases j <;> norm_num
+  · intro j; fin_cases j <;> norm_num
+  · simp only [Fin.sum_univ_two, share_one_one_sqrt]
+    norm_num
+  · have h0 : share 1 (1 : ℝ) (2 / 5) = 9 / 25 := by
+      rw [share_one_one_r _ (by norm_num)]; norm_num
+    have h1 : share 1 (2 : ℝ) (2 / 5) = 16 / 25 := by
+      rw [share_one_of_nonneg 2 (2 / 5) (by norm_num)]; norm_num
+    have hne : ¬ ((1 : Fin 2) = 0) := by decide
+    simp only [Fin.sum_univ_two, hne, ↓reduceIte, h0, h1]
+    norm_num
+  · rw [show ((fun j : Fin 2 => if j = 0 then (1 : ℝ) else 2) 0) = 1 by simp,
+      show ((fun _ : Fin 2 => (1 : ℝ)) 0) = 1 by rfl, share_one_one_sqrt]
+    have h0 : share 1 (1 : ℝ) (2 / 5) = 9 / 25 := by
+      rw [share_one_one_r _ (by norm_num)]; norm_num
+    rw [h0]; norm_num
+
 end Hagi.Unified.RepairShareOpt
