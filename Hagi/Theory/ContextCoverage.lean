@@ -6,8 +6,10 @@ import Mathlib.Tactic
 Оценка энтропии порядка `k` требует наблюдений за каждым из `256^k` контекстов. Если контекстов
 больше, чем наблюдений, часть контекстов **не покрыта** и на новых данных даёт неопределённость:
 
-* `covered_le_samples` — покрытых контекстов не больше числа наблюдений;
-* `uncovered_share` — при `m` контекстах и `n < m` наблюдениях доля непокрытых не меньше `1 − n/m`;
+* `gain_bounded_by_coverage` — **выигрыш от памяти ограничен покрытием**: позиции, чей
+  контекст не встречался при обучении, не дают выигрыша вообще, поэтому суммарный выигрыш
+  не превосходит `B · (число покрытых позиций)`, где `B` — потолок выигрыша на позицию;
+* `uncovered_share_real` — при `m` контекстах и `n < m` наблюдениях доля непокрытых равна `1 − n/m`;
 * `uncovered_positive` — при `n < m` хотя бы один контекст не покрыт;
 * `order_growth` — число контекстов растёт как `256^k`, поэтому с ростом порядка покрытие падает
   экспоненциально при фиксированной выборке;
@@ -45,5 +47,30 @@ theorem insample_not_ceiling {m n : ℝ} (hm : 0 < m) (h : n < m) :
     0 < (m - n) / m := by
   apply div_pos _ hm
   linarith
+
+/-- **Выигрыш от памяти ограничен покрытием.** Если позиции с невиданным контекстом
+    (`¬ seen i`) не дают выигрыша вообще, а на любой позиции выигрыш не больше `B`, то
+    суммарный выигрыш не превосходит `B · (число покрытых позиций)`.
+
+    Это формальное ядро маркера дальности (`docs/THEORY-BOOK.md` P2-322): payoff памяти
+    пропорционален **массе повторяющихся контекстов**, а не длине окна. При покрытии
+    `c = 0.11` потолок в `7.7` раза ниже, чем при `c = 0.86`, при том же `B`. -/
+theorem gain_bounded_by_coverage {ι : Type*} [Fintype ι]
+    (seen : ι → Prop) [DecidablePred seen] (gain : ι → ℝ) (B : ℝ)
+    (hzero : ∀ i, ¬ seen i → gain i = 0) (hB : ∀ i, gain i ≤ B) :
+    ∑ i, gain i ≤ B * ((Finset.univ.filter seen).card : ℝ) := by
+  have hsum : (∑ i ∈ Finset.univ.filter seen, gain i) = ∑ i, gain i := by
+    rw [Finset.sum_filter]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    by_cases h : seen i
+    · simp [h]
+    · simp [h, hzero i h]
+  rw [← hsum]
+  have hcard : (∑ _i ∈ Finset.univ.filter seen, B) = B * ((Finset.univ.filter seen).card : ℝ) := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+  calc (∑ i ∈ Finset.univ.filter seen, gain i)
+      ≤ ∑ _i ∈ Finset.univ.filter seen, B := Finset.sum_le_sum (fun i _ => hB i)
+    _ = B * ((Finset.univ.filter seen).card : ℝ) := hcard
 
 end Hagi.Theory.ContextCoverage
