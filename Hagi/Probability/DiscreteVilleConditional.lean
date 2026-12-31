@@ -510,4 +510,136 @@ theorem plugin_needs_floor (c lam κ : ℝ)
         Real.log_le_log hcosh h2
     _ = κ := Real.log_exp κ
 
+
+/-- **Выпуклая линейная мажоранта экспоненты на отрезке.** При `|x| ≤ c`, `c > 0`:
+    `exp(λx) ≤ cosh(λc) + (x/c)·sinh(λc)`.
+    Доказательство: выпуклость `Real.exp` на хорде между `λc` и `−λc`
+    (веса `t = (x/c+1)/2`, `1−t`); знак слагаемого `x` переворачивает хорду в нужную сторону. -/
+lemma exp_mul_le_affine {c lam x : ℝ} (hc : 0 < c) (hx : |x| ≤ c) :
+    Real.exp (lam * x) ≤ Real.cosh (lam * c) + (x / c) * Real.sinh (lam * c) := by
+  have ht0 : 0 ≤ (x / c + 1) / 2 := by
+    have h1 : -1 ≤ x / c := by
+      rw [le_div_iff₀ hc]
+      have := (abs_le.mp hx).1
+      linarith
+    linarith
+  have ht1 : 0 ≤ 1 - (x / c + 1) / 2 := by
+    have h2 : x / c ≤ 1 := by
+      rw [div_le_iff₀ hc]
+      have := (abs_le.mp hx).2
+      linarith
+    linarith
+  have hconv := convexOn_exp
+  have := hconv.2 (Set.mem_univ (lam * c)) (Set.mem_univ (-(lam * c)))
+    ht0 ht1 (by ring)
+  have hpt : ((x / c + 1) / 2) • (lam * c) + ((1 - (x / c + 1) / 2)) • (-(lam * c))
+      = lam * x := by
+    simp only [smul_eq_mul]
+    have hcne : c ≠ 0 := by positivity
+    field_simp
+    ring
+  rw [hpt] at this
+  simp only [smul_eq_mul] at this
+  have hR : ((x / c + 1) / 2) * Real.exp (lam * c)
+      + (1 - (x / c + 1) / 2) * Real.exp (-(lam * c))
+      = Real.cosh (lam * c) + (x / c) * Real.sinh (lam * c) := by
+    rw [Real.cosh_eq, Real.sinh_eq, Real.exp_neg]; ring
+  rwa [hR] at this
+
+/-- **Достаточное направление пола: любое ограниченное распределение с нулевым средним
+    укладывается в `cosh(λc)`.** `Σ_v q(v)·e^{λX(v)} ≤ cosh(λc)` при `|X| ≤ c`,
+    `q ≥ 0`, `Σq = 1`, `Σ q·X = 0`. Доказательство: линейная мажоранта
+    `exp_mul_le_affine` усредняется, слагаемое с `sinh` гибнет из-за нулевого среднего. -/
+theorem mean_zero_exp_le_cosh {V : Type} [Fintype V] (q : V → ℝ) (X : V → ℝ)
+    (c lam : ℝ) (hc : 0 < c) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ v, |X v| ≤ c) (hmean : ∑ v, q v * X v = 0) :
+    ∑ v, q v * Real.exp (lam * X v) ≤ Real.cosh (lam * c) := by
+  have hcne : c ≠ 0 := by positivity
+  have hstep : ∀ v, q v * Real.exp (lam * X v)
+      ≤ q v * (Real.cosh (lam * c) + (X v / c) * Real.sinh (lam * c)) :=
+    fun v => mul_le_mul_of_nonneg_left (exp_mul_le_affine hc (hX v)) (hq0 v)
+  calc ∑ v, q v * Real.exp (lam * X v)
+      ≤ ∑ v, q v * (Real.cosh (lam * c) + (X v / c) * Real.sinh (lam * c)) :=
+        Finset.sum_le_sum fun v _ => hstep v
+    _ = Real.cosh (lam * c) * ∑ v, q v
+        + (Real.sinh (lam * c) / c) * ∑ v, q v * X v := by
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+        apply Finset.sum_congr rfl
+        intro v _
+        field_simp
+    _ = Real.cosh (lam * c) := by
+        rw [hq1, hmean]
+        ring
+
+/-- **Пол `κ = ln cosh(λc)` достаточен для условной посылки Вилье** при нулевом
+    условном среднем и `|d| ≤ c`: `Σ_v q(v)·e^{λd(v) − ln cosh(λc)} ≤ 1`.
+    Вместе с `plugin_needs_floor` (необходимость) даёт точный критерий. -/
+theorem plugin_floor_sufficient {V : Type} [Fintype V] (q : V → ℝ) (X : V → ℝ)
+    (c lam : ℝ) (hc : 0 < c) (hq0 : ∀ v, 0 ≤ q v) (hq1 : ∑ v, q v = 1)
+    (hX : ∀ v, |X v| ≤ c) (hmean : ∑ v, q v * X v = 0) :
+    (∑ v, q v * Real.exp (lam * X v - Real.log (Real.cosh (lam * c)))) ≤ 1 := by
+  have hcosh : 0 < Real.cosh (lam * c) := Real.cosh_pos _
+  have hfac : Real.exp (-Real.log (Real.cosh (lam * c))) = (Real.cosh (lam * c))⁻¹ := by
+    rw [Real.exp_neg, Real.exp_log hcosh]
+  have hsplit : (∑ v, q v * Real.exp (lam * X v - Real.log (Real.cosh (lam * c))))
+      = Real.exp (-Real.log (Real.cosh (lam * c)))
+        * ∑ v, q v * Real.exp (lam * X v) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro v _
+    have hev : Real.exp (lam * X v - Real.log (Real.cosh (lam * c)))
+        = Real.exp (-Real.log (Real.cosh (lam * c))) * Real.exp (lam * X v) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    rw [hev]
+    ring
+  rw [hsplit, hfac]
+  have hsum := mean_zero_exp_le_cosh q X c lam hc hq0 hq1 hX hmean
+  calc (Real.cosh (lam * c))⁻¹ * ∑ v, q v * Real.exp (lam * X v)
+      ≤ (Real.cosh (lam * c))⁻¹ * Real.cosh (lam * c) :=
+        mul_le_mul_of_nonneg_left hsum (by positivity)
+    _ = 1 := by field_simp
+
+/-- **Пол `κ` — необходимое и достаточное условие** для всех ограниченных
+    распределений с нулевым средним: условная посылка Вилье
+    `Σ_v q(v)·e^{λd − κ} ≤ 1` верна для всех таких законов ⟺ `ln cosh(λc) ≤ κ`.
+    (⇒) — худший случай `±c` (`plugin_needs_floor`), (⇐) — `plugin_floor_sufficient`
+    и монотонность `e^{−κ}`. Это закрывает правило anytime-стопа с plug-in дисперсией. -/
+theorem plugin_floor_iff (c lam κ : ℝ) (hc : 0 < c) :
+    (∀ (V : Type) [Fintype V] (q X : V → ℝ), (∀ v, 0 ≤ q v) → (∑ v, q v = 1) →
+      (∀ v, |X v| ≤ c) → (∑ v, q v * X v = 0) →
+      (∑ v, q v * Real.exp (lam * X v - κ)) ≤ 1)
+    ↔ Real.log (Real.cosh (lam * c)) ≤ κ := by
+  constructor
+  · intro hall
+    have h := hall Bool (fun _ => (1 / 2 : ℝ)) (fun v => if v then c else -c)
+      (fun _ => by norm_num) (by simp)
+      (fun v => by cases v <;> simp [abs_of_pos hc, abs_neg])
+      (by simp)
+    exact plugin_needs_floor c lam κ h
+  · intro hκ V _ q X hq0 hq1 hX hmean
+    have hcosh : 0 < Real.cosh (lam * c) := Real.cosh_pos _
+    have hfac : Real.exp (-Real.log (Real.cosh (lam * c))) = (Real.cosh (lam * c))⁻¹ := by
+      rw [Real.exp_neg, Real.exp_log hcosh]
+    have hsplit : (∑ v, q v * Real.exp (lam * X v - κ))
+        = Real.exp (-κ) * ∑ v, q v * Real.exp (lam * X v) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro v _
+      have hev : Real.exp (lam * X v - κ) = Real.exp (-κ) * Real.exp (lam * X v) := by
+        rw [← Real.exp_add]; congr 1; ring
+      rw [hev]; ring
+    rw [hsplit]
+    have hle : Real.exp (-κ) ≤ (Real.cosh (lam * c))⁻¹ := by
+      rw [← hfac]
+      exact Real.exp_le_exp.mpr (by linarith)
+    have hsum := mean_zero_exp_le_cosh q X c lam hc hq0 hq1 hX hmean
+    calc Real.exp (-κ) * ∑ v, q v * Real.exp (lam * X v)
+        ≤ (Real.cosh (lam * c))⁻¹ * Real.cosh (lam * c) :=
+          mul_le_mul hle hsum (Finset.sum_nonneg fun v _ =>
+            mul_nonneg (hq0 v) (Real.exp_pos _).le) (by positivity)
+      _ = 1 := by field_simp
+
+
 end Hagi.Probability.DiscreteVilleConditional
