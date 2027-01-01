@@ -10,7 +10,9 @@ import Hagi.Theory.CoverageReading
 `CoverageReading.WindowTradeoff` имел режимы фиксированной (`c(w) = c`) и линейной
 (`c(w) = c·w`) стоимости окна. Здесь режим (c): `c(w) = a + c·w²`, вещественная релаксация
 `totalCost(w) = (n/w)·(a + c·w²) = a·n/w + c·n·w`. По AM-GM минимум равен `2·n·√(a·c)` и
-достигается ровно при `w* = √(a/c)`. Для целого `w` берётся ближайшее к `w*`.
+достигается ровно при `w* = √(a/c)`. Для целого `w` — дискретный шаг (`g_step`, `g_step_le_iff`: знак
+прироста `g(k)−g(k+1) = a/(k(k+1)) − c`) и необходимое условие минимума
+(`opt_necessary`): `c·(k−1)·k ≤ a ≤ c·k·(k+1)`, т.е. минимум — целое рядом с `w*`.
 -/
 
 namespace Hagi.Theory.WindowQuadratic
@@ -63,6 +65,87 @@ theorem windowCost_quadratic_opt (n a c w : ℝ) (hn : 0 < n) (ha : 0 < a) (hc :
   · intro h; subst h
     rw [div_eq_iff hstarp.ne', mul_assoc, ← sq, hstarr]
     field_simp
+
+
+/-- Дискретный шаг стоимости окна режима (c): `g(k) − g(k+1) = a/(k(k+1)) − c`,
+    где `g(w) = a/w + c·w` (множитель `n` отброшен). -/
+lemma g_step (a c : ℝ) (_ha : 0 < a) (_hc : 0 < c) (k : ℕ) (hk : 1 ≤ k) :
+    (a / (k : ℝ) + c * k) - (a / ((k + 1 : ℕ) : ℝ) + c * ((k + 1 : ℕ) : ℝ))
+      = a / ((k : ℝ) * ((k + 1 : ℕ) : ℝ)) - c := by
+  have hk0 : (k : ℝ) ≠ 0 := by
+    have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+    linarith
+  have hk1 : (((k + 1 : ℕ)) : ℝ) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
+
+/-- **Знак дискретного шага**: `g(k+1) ≤ g(k) ↔ c·k·(k+1) ≤ a`
+    (при `k ≥ 1`, `a, c > 0`). -/
+lemma g_step_le_iff (a c : ℝ) (ha : 0 < a) (hc : 0 < c) (k : ℕ) (hk : 1 ≤ k) :
+    a / ((k + 1 : ℕ) : ℝ) + c * ((k + 1 : ℕ) : ℝ) ≤ a / (k : ℝ) + c * k
+      ↔ c * (k : ℝ) * ((k + 1 : ℕ) : ℝ) ≤ a := by
+  have hstep := g_step a c ha hc k hk
+  have hkpos : (0 : ℝ) < (k : ℝ) * ((k + 1 : ℕ) : ℝ) := by
+    have h1 : (0 : ℝ) < (k : ℝ) := by
+      have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+      linarith
+    have h2 : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+    positivity
+  constructor
+  · intro h
+    have h0 : c ≤ a / ((k : ℝ) * ((k + 1 : ℕ) : ℝ)) := by linarith
+    have h1 := (le_div_iff₀ hkpos).mp h0
+    nlinarith [h1]
+  · intro h
+    have hle : c ≤ a / ((k : ℝ) * ((k + 1 : ℕ) : ℝ)) := by
+      rw [le_div_iff₀ hkpos]
+      nlinarith [h]
+    linarith
+
+/-- **Необходимое условие целочисленного минимума**: если `k ≥ 1` минимизирует
+    `g(j) = a/j + c·j` по всем натуральным `j ≥ 1`, то
+    `c·(k−1)·k ≤ a ≤ c·k·(k+1)` — то есть `a/c` лежит в «скобках» `[k(k−1), k(k+1)]`
+    вокруг `w*² = a/c`: целочисленный минимум — один из двух целых у `w* = √(a/c)`. -/
+theorem opt_necessary (a c : ℝ) (ha : 0 < a) (hc : 0 < c) (k : ℕ) (hk : 1 ≤ k)
+    (hmin : ∀ j : ℕ, 1 ≤ j → a / (k : ℝ) + c * k ≤ a / (j : ℝ) + c * j) :
+    c * ((k : ℝ) - 1) * k ≤ a ∧ a ≤ c * (k : ℝ) * ((k + 1 : ℕ) : ℝ) := by
+  constructor
+  · rcases Nat.lt_or_ge k 2 with hlt | hge
+    · have hk1 : k = 1 := by omega
+      subst hk1
+      push_cast
+      nlinarith [ha]
+    · have hj : 1 ≤ k - 1 := by omega
+      have h := hmin (k - 1) hj
+      have hcast : ((k - 1 : ℕ) + 1 : ℕ) = k := by omega
+      have hb : a / (((k - 1 : ℕ) + 1 : ℕ) : ℝ) + c * ((((k - 1 : ℕ) + 1 : ℕ)) : ℝ)
+          ≤ a / ((k - 1 : ℕ) : ℝ) + c * ((k - 1 : ℕ) : ℝ) := by
+        rw [show (((k - 1 : ℕ) + 1 : ℕ)) = k from hcast]
+        exact h
+      have hcond := (g_step_le_iff a c ha hc (k - 1) hj).mp hb
+      have hsub1 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
+        rw [Nat.cast_sub (by omega : 1 ≤ k)]; simp
+      have hcast' : (((k - 1 : ℕ) : ℝ)) * ((((k - 1 : ℕ) + 1 : ℕ)) : ℝ)
+          = ((k : ℝ) - 1) * k := by
+        rw [hsub1, hcast]
+      have hmul : c * ((k : ℝ) - 1) * k
+          = c * ((((k - 1 : ℕ) : ℝ)) * ((((k - 1 : ℕ) + 1 : ℕ)) : ℝ)) := by
+        rw [hcast']; ring
+      rw [hmul]
+      simpa [mul_assoc] using hcond
+  · have h := hmin (k + 1) (by omega)
+    have hstep := g_step a c ha hc k hk
+    have h0 : a / ((k : ℝ) * ((k + 1 : ℕ) : ℝ)) - c ≤ 0 := by linarith
+    have h1 : a / ((k : ℝ) * ((k + 1 : ℕ) : ℝ)) ≤ c := by linarith
+    have hkpos : (0 : ℝ) < (k : ℝ) * ((k + 1 : ℕ) : ℝ) := by
+      have hk1 : (0 : ℝ) < (k : ℝ) := by
+        have : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+        linarith
+      positivity
+    have h2 := (div_le_iff₀ hkpos).mp h1
+    nlinarith [h2]
+
 
 
 end Hagi.Theory.WindowQuadratic
