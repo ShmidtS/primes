@@ -733,6 +733,7 @@ import Hagi.Contracts.LogicChoiceCert
 import Hagi.Cert.Core
 import Hagi.Cert.CommitLog
 import Hagi.State.CeLedgerRel
+import Hagi.Unified.AdaptiveGate
 import Hagi.Unified.StepProtocol
 import Hagi.Unified.StepProtocolTheorems
 import Hagi.Unified.UnifiedThreshold
