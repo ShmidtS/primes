@@ -287,5 +287,70 @@ theorem zolo_threshold_unique_pos :
     · have := hmono c t (by linarith) hgt; linarith
   rw [heq]; exact ⟨hc1, hc2⟩
 
+/-- При `x₀ = 1` полином неотрицателен на `[0,1]` (`p(x) ≥ x ≥ 0`). -/
+theorem zolo_one_nonneg (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : 0 ≤ zoloP 1 x :=
+  le_trans hx0 (zolo_one_ge_self x hx0 hx1)
+
+/-- Итерация Тейлора–2 из `x ∈ [0,1]` монотонно растёт. -/
+theorem zolo_one_monotone (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    Monotone fun k => zoloIter 1 k x := by
+  apply monotone_nat_of_le_succ
+  intro k
+  have hm := zoloIter_mem 1 one_pos (fun y hy0 hy1 => zolo_one_nonneg y hy0 hy1) k x hx0 hx1
+  exact zolo_one_ge_self _ hm.1 hm.2
+
+/-- **Сходимость итерации Тейлора–2 к 1**: из `x ∈ (0,1]` имеем `p^k(x) → 1`. -/
+theorem zolo_one_tendsto (x : ℝ) (hx0 : 0 < x) (hx1 : x ≤ 1) :
+    Filter.Tendsto (fun k => zoloIter 1 k x) Filter.atTop (nhds 1) := by
+  have hmem : ∀ k, 0 ≤ zoloIter 1 k x ∧ zoloIter 1 k x ≤ 1 :=
+    fun k => zoloIter_mem 1 one_pos (fun y hy0 hy1 => zolo_one_nonneg y hy0 hy1) k x hx0.le hx1
+  have hmono := zolo_one_monotone x hx0.le hx1
+  have hbdd : BddAbove (Set.range (fun k => zoloIter 1 k x)) :=
+    ⟨1, by rintro _ ⟨k, rfl⟩; exact (hmem k).2⟩
+  have ht := tendsto_atTop_ciSup hmono hbdd
+  set L : ℝ := ⨆ k, zoloIter 1 k x with hL
+  have hLle : L ≤ 1 := ciSup_le (fun k => (hmem k).2)
+  have hLge : x ≤ L := by
+    have h0 : zoloIter 1 0 x = x := rfl
+    rw [hL]
+    have := le_ciSup hbdd 0
+    simpa [h0] using this
+  -- p(L) = L через непрерывность
+  have hcont : Continuous fun y : ℝ => zoloP 1 y := by
+    unfold zoloP
+    have := zolo_taylor2
+    rw [this.1, this.2.1, this.2.2]
+    fun_prop
+  have hpL : zoloP 1 L = L := by
+    have h1 : Filter.Tendsto (fun k => zoloP 1 (zoloIter 1 k x)) Filter.atTop (nhds (zoloP 1 L)) :=
+      (hcont.tendsto L).comp ht
+    have hshift : Filter.Tendsto (fun k => zoloIter 1 (k + 1) x) Filter.atTop (nhds L) := by
+      have := ht.comp (Filter.tendsto_add_atTop_nat 1)
+      simpa [Function.comp_def, hL] using this
+    have h2 : (fun k => zoloP 1 (zoloIter 1 k x)) = fun k => zoloIter 1 (k + 1) x := by
+      funext k; rfl
+    rw [h2] at h1
+    exact tendsto_nhds_unique h1 hshift
+  -- p(L) − L = L(3L²−7)(L²−1)/8 = 0 ⇒ L = 1
+  have hfac : zoloP 1 L - L = (L * (3 * L ^ 2 - 7) * (L ^ 2 - 1)) / 8 := by
+    unfold zoloP
+    rw [zolo_taylor2.1, zolo_taylor2.2.1, zolo_taylor2.2.2]
+    ring
+  have hzero : L * (3 * L ^ 2 - 7) * (L ^ 2 - 1) = 0 := by
+    have : (L * (3 * L ^ 2 - 7) * (L ^ 2 - 1)) / 8 = 0 := by linarith [hfac, hpL]
+    linarith [this]
+  have hLne : L ≠ 0 := by linarith
+  have hLpos : 0 < L := by linarith
+  have hlt : 3 * L ^ 2 - 7 < 0 := by nlinarith [sq_nonneg L, hLle]
+  have hL2one : L ^ 2 - 1 = 0 := by
+    rcases mul_eq_zero.mp hzero with h | h
+    · rcases mul_eq_zero.mp h with h1 | h2
+      · exact absurd h1 hLne
+      · exact absurd h2 (ne_of_lt hlt)
+    · exact h
+  have hLeq : L = 1 := by nlinarith [hL2one, hLpos]
+  rw [show L = 1 from hLeq] at ht
+  exact ht
+
 end Hagi.Optimization.Zolo
 
