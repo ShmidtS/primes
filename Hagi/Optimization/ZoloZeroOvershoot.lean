@@ -658,5 +658,82 @@ theorem zolo_code_x0_spurious :
     (4 * (3 / 5 : ℝ) ^ 3 + 3 * (3 / 5) ^ 2 < 2 * (3 / 5) + 1) := by
   norm_num
 
+/-- **Порог Zolo**: `4x₀³+3x₀²−2x₀−1 = (x₀+1)(4x₀²−x₀−1)` — условие ложной точки
+    и условие `p'(1) > 1` совпадают. -/
+theorem zolo_threshold_factor (x₀ : ℝ) :
+    4 * x₀ ^ 3 + 3 * x₀ ^ 2 - 2 * x₀ - 1 = (x₀ + 1) * (4 * x₀ ^ 2 - x₀ - 1) := by
+  ring
+
+/-- При `x₀ ≥ 1`: `p'(1) < 1` — единица притягивает (в отличие от `x₀ < 0.64`, где `p'(1) > 1`). -/
+theorem zolo_deriv_one_lt_one_of_one_le (x₀ : ℝ) (h : 1 ≤ x₀) :
+    zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ < 1 := by
+  have h₀ : 0 < x₀ := by linarith
+  have hsq := zoloP_deriv_one_sq x₀ h₀
+  have hden : 0 < x₀ ^ 3 * (x₀ + 1) ^ 2 := by positivity
+  -- num = (x₀−1)²(x₀³+4x₀²+4x₀+1); den − num = (x₀+1)(4x₀²−x₀−1)
+  have hd : x₀ ^ 3 * (x₀ + 1) ^ 2
+      - (x₀ - 1) ^ 2 * (x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1)
+      = (x₀ + 1) * (4 * x₀ ^ 2 - x₀ - 1) := by ring
+  have hpos : 0 < (x₀ + 1) * (4 * x₀ ^ 2 - x₀ - 1) := by
+    have h1 : 0 < x₀ + 1 := by linarith
+    have h2 : 0 < 4 * x₀ ^ 2 - x₀ - 1 := by nlinarith
+    exact mul_pos h1 h2
+  have hlt : (x₀ - 1) ^ 2 * (x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1)
+      < x₀ ^ 3 * (x₀ + 1) ^ 2 := by linarith
+  rw [hsq, div_lt_one hden]
+  exact hlt
+
+/-- Ниже порога: `x₀ < (1+√17)/8` ⇒ `p'(1) > 1` (единица отталкивающая). -/
+theorem zolo_deriv_one_gt_one_of_lt (x₀ : ℝ) (h₀ : 0 < x₀)
+    (h : 4 * x₀ ^ 2 - x₀ - 1 < 0) :
+    1 < zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ := by
+  have hsq := zoloP_deriv_one_sq x₀ h₀
+  have hden : 0 < x₀ ^ 3 * (x₀ + 1) ^ 2 := by positivity
+  have hd : x₀ ^ 3 * (x₀ + 1) ^ 2
+      - (x₀ - 1) ^ 2 * (x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1)
+      = (x₀ + 1) * (4 * x₀ ^ 2 - x₀ - 1) := by ring
+  have hneg : (x₀ + 1) * (4 * x₀ ^ 2 - x₀ - 1) < 0 := by
+    have h1 : 0 < x₀ + 1 := by linarith
+    nlinarith
+  have hlt : x₀ ^ 3 * (x₀ + 1) ^ 2
+      < (x₀ - 1) ^ 2 * (x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1) := by linarith
+  rw [hsq, one_lt_div hden]
+  exact hlt
+
+/-- **Корень порога**: `x₀* = (1 + √17)/8` — граница между «сходится к 1» и «ложная точка». -/
+theorem zolo_threshold_root :
+    4 * ((1 + Real.sqrt 17) / 8) ^ 2 - (1 + Real.sqrt 17) / 8 - 1 = 0 := by
+  have hsq : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
+  have h : ((1 + Real.sqrt 17) / 8) ^ 2 = (1 + 2 * Real.sqrt 17 + 17) / 64 := by
+    rw [div_pow, add_sq, hsq]; norm_num
+  rw [h]; ring
+
+/-- Граница `x₀* > 0`. -/
+theorem zolo_threshold_root_pos : 0 < (1 + Real.sqrt 17) / 8 := by
+  have : 0 < Real.sqrt 17 := Real.sqrt_pos.mpr (by norm_num)
+  positivity
+
+/-- **Фаза порога**: `0 < x₀ < x₀*` ⇒ `p'(1) > 1` и есть ложная точка в `(0,1)`. -/
+theorem zolo_below_threshold (x₀ : ℝ) (h₀ : 0 < x₀) (h : x₀ < (1 + Real.sqrt 17) / 8) :
+    1 < zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ ∧
+    0 < Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) ∧
+    Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) < 1 := by
+  have hq : 4 * x₀ ^ 2 - x₀ - 1 < 0 := by
+    have hsq : Real.sqrt 17 ^ 2 = 17 := Real.sq_sqrt (by norm_num)
+    set r₂ := (1 + Real.sqrt 17) / 8
+    set r₁ := (1 - Real.sqrt 17) / 8
+    have hs17 : (1:ℝ) < Real.sqrt 17 := by nlinarith [Real.sqrt_nonneg 17, hsq]
+    have hr1 : r₁ < 0 := by simp only [r₁]; linarith
+    have hfac : 4 * x₀ ^ 2 - x₀ - 1 = 4 * (x₀ - r₂) * (x₀ - r₁) := by
+      simp only [r₁, r₂]; field_simp; nlinarith [hsq]
+    rw [hfac]
+    have h1 : x₀ - r₂ < 0 := by linarith
+    have h2 : 0 < x₀ - r₁ := by linarith
+    nlinarith
+  have hcond : 4 * x₀ ^ 3 + 3 * x₀ ^ 2 < 2 * x₀ + 1 := by
+    have := zolo_threshold_factor x₀
+    nlinarith [h₀]
+  exact ⟨zolo_deriv_one_gt_one_of_lt x₀ h₀ hq, zolo_spurious_mem x₀ h₀ hcond⟩
+
 end Hagi.Optimization.Zolo
 
