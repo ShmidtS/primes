@@ -520,6 +520,122 @@ theorem taylor2Iter_tendsto (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
 
 end Taylor2
 
+section GramStep
+
+open scoped InnerProductSpace
+
+/-- Коэффициенты грамовой карты `m(x) = x·q(x)²` (`q(t) = 15/8 − (5/4)t + (3/8)t²`):
+степени 1…5. -/
+noncomputable def gramCoeff : ℕ → ℝ
+  | 0 => 0
+  | 1 => 225 / 64
+  | 2 => -(75 / 16)
+  | 3 => 95 / 32
+  | 4 => -(15 / 16)
+  | 5 => 9 / 64
+  | _ => 0
+
+theorem polyVal_gramCoeff (x : ℝ) : polyVal gramCoeff 6 x = Hagi.Optimization.Zolo.gramMap x := by
+  simp only [polyVal, gramCoeff, Finset.sum_range_succ, Finset.sum_range_zero]
+  unfold Hagi.Optimization.Zolo.gramMap
+  norm_num
+  ring
+
+/-- Грамовая итерация оператора: `G_{k+1} = G_k·q(G_k)²`, т.е. `polyOp gramCoeff`. -/
+noncomputable def gramIter (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) :
+    ℕ → Module.End ℝ (EuclideanSpace ℝ (Fin m))
+  | 0 => T
+  | k + 1 => polyOp gramCoeff (gramIter T k) 6
+
+theorem gramIter_isSymmetric (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) : ∀ k, (gramIter T k).IsSymmetric := by
+  intro k
+  induction k with
+  | zero => exact hT
+  | succ k ih => exact polyOp_isSymmetric _ gramCoeff 6 ih
+
+/-- Собственные значения грамовой итерации: `G_k b_i = m^k(λ_i) b_i`. -/
+theorem gramIter_eigen (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (k : ℕ) (i : Fin m) :
+    gramIter T k (hT.eigenvectorBasis finrank_euclideanSpace_fin i)
+      = (Hagi.Optimization.Zolo.gramMap^[k])
+          (hT.eigenvalues finrank_euclideanSpace_fin i) •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  induction k with
+  | zero => simp [gramIter]
+  | succ k ih =>
+    show polyOp gramCoeff (gramIter T k) 6 (hT.eigenvectorBasis finrank_euclideanSpace_fin i) = _
+    rw [polyOp_apply_eigenvector (gramIter T k) gramCoeff 6 _ _ ih, polyVal_gramCoeff,
+      Function.iterate_succ_apply']
+
+/-- Разложение грамовой итерации: `G_k v = Σ_i m^k(λ_i)·⟪b_i, v⟫·b_i`. -/
+theorem gramIter_decomp (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (k : ℕ) (v : EuclideanSpace ℝ (Fin m)) :
+    gramIter T k v =
+      ∑ i, ((Hagi.Optimization.Zolo.gramMap^[k])
+        (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) •
+          hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  classical
+  have hv : v = ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ •
+      hT.eigenvectorBasis finrank_euclideanSpace_fin i :=
+    ((hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v).symm
+  conv_lhs => rw [hv]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, gramIter_eigen T hT k i, smul_smul, mul_comm]
+
+/-- `m^k(0) = 0`. -/
+theorem gramMap_iter_zero (k : ℕ) : (Hagi.Optimization.Zolo.gramMap^[k]) 0 = 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Function.iterate_succ_apply', ih, Hagi.Optimization.Zolo.gramMap_zero]
+
+/-- **Сходимость грамовой итерации**: для PSD `T` со спектром в `[0,1]` и `v`,
+    ортогонального нулевому собственному подпространству, `G_k v → v`. -/
+theorem gramIter_tendsto (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric)
+    (hlam0 : ∀ i, 0 ≤ hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam1 : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1)
+    (v : EuclideanSpace ℝ (Fin m))
+    (hv : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i = 0 →
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ = 0) :
+    Filter.Tendsto (fun k => gramIter T k v) Filter.atTop (nhds v) := by
+  classical
+  set lam : Fin m → ℝ := fun i => hT.eigenvalues finrank_euclideanSpace_fin i with hlam_def
+  set b : Fin m → EuclideanSpace ℝ (Fin m) :=
+    fun i => hT.eigenvectorBasis finrank_euclideanSpace_fin i with hb_def
+  have hterm : ∀ i, Filter.Tendsto
+      (fun k => (Hagi.Optimization.Zolo.gramMap^[k]) (lam i) * ⟪b i, v⟫_ℝ)
+      Filter.atTop (nhds ⟪b i, v⟫_ℝ) := by
+    intro i
+    by_cases hzero : lam i = 0
+    · have hconst : (fun k => (Hagi.Optimization.Zolo.gramMap^[k]) (lam i) * ⟪b i, v⟫_ℝ)
+          = fun _ => (0 : ℝ) := by
+        funext k
+        rw [hzero, gramMap_iter_zero k, zero_mul]
+      rw [hconst, hv i hzero]
+      exact tendsto_const_nhds
+    · have hpos : 0 < lam i := lt_of_le_of_ne (hlam0 i) (Ne.symm hzero)
+      have h := Hagi.Optimization.Zolo.gramMap_iter_tendsto (lam i) hpos (hlam1 i)
+      simpa using h.mul_const ⟪b i, v⟫_ℝ
+  have hsum : Filter.Tendsto
+      (fun k => ∑ i, ((Hagi.Optimization.Zolo.gramMap^[k]) (lam i) * ⟪b i, v⟫_ℝ) • b i)
+      Filter.atTop (nhds (∑ i, ⟪b i, v⟫_ℝ • b i)) := by
+    refine tendsto_finsetSum _ fun i _ => ?_
+    exact (hterm i).smul_const (b i)
+  have hrew : (fun k => gramIter T k v)
+      = fun k => ∑ i, ((Hagi.Optimization.Zolo.gramMap^[k]) (lam i) * ⟪b i, v⟫_ℝ) • b i := by
+    funext k
+    exact gramIter_decomp T hT k v
+  rw [hrew]
+  have hlim : ∑ i, ⟪b i, v⟫_ℝ • b i = v :=
+    (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v
+  rwa [hlim] at hsum
+
+end GramStep
+
+
 end Hagi.Optimization.PolyOpSpectral
 namespace Hagi.Optimization.GershgorinRayleigh
 

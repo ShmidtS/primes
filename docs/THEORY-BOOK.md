@@ -3053,6 +3053,18 @@ namespace тот же). Транзитивная зависимость: `Mixing
 `polyMat (quad a b c) G 3 · X` (`P2-431/432`).
 `CI: PASS` (949 модулей, 10 748 → 10 753 теоремы, 3141 def).
 
+**`P2-435` — грамовая итерация оператора (`G ↦ G·q(G)²`): собственные значения `m^k(λ_i)`,
+сходимость к проекции.** `Hagi/Optimization/PolyOpSpectral.lean` +2 def +6 теорем (секция `GramStep`):
+- **`gramCoeff`**: коэффициенты `x·q(x)²` по степеням 1…5 (`225/64, −75/16, 95/32, −15/16, 9/64`);
+- **`polyVal_gramCoeff`**: `polyVal gramCoeff 6 x = gramMap x`;
+- **`gramIter`**: `G₀ = T`, `G_{k+1} = polyOp gramCoeff G_k 6` (= `G_k q(G_k)²` — то же, что даёт
+  матричный шаг `X ↦ polyMat (quad) G 3·X` его левому граму); **`gramIter_isSymmetric`**;
+- **`gramIter_eigen`**: `G_k b_i = m^k(λ_i)·b_i`; **`gramIter_decomp`**;
+- **`gramMap_iter_zero`**: `m^k(0) = 0`;
+- **`gramIter_tendsto`**: PSD `T` со спектром в `[0,1]`, `v ⊥ ker` ⇒ **`G_k v → v`**.
+Применение: `trace(G_k) = Σ_i m^k(λ_i) →` число положительных `λ_i` = ранг левого грамма `XXᵀ`.
+`CI: PASS` (949 модулей, 10 753 → 10 759 теорем, 3143 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
