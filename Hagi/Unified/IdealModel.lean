@@ -208,4 +208,80 @@ theorem dent_weighted_not_min (w1 w2 w3 : ℝ) (h1 : 0 < w1) (_h2 : 0 < w2) (_h3
     simp [dentAxes]
     nlinarith [h1, _h2]
 
+/-- **Ключевая арифметика весов:** при `d > 0` и `ε = d/(2·(1+|r|+|b|))` имеем
+    `d + ε·(r+b) > 0`: `ε·|r+b| ≤ ε·(|r|+|b|) < d/2`. -/
+lemma pos_of_eps (d r b : ℝ) (hd : 0 < d) :
+    0 < d + (d / (2 * (1 + |r| + |b|))) * (r + b) := by
+  have hS : 0 ≤ |r| + |b| := by positivity
+  have hrb : |r + b| ≤ |r| + |b| := abs_add_le r b
+  have h1 : 0 < 1 + |r| + |b| := by linarith
+  have hε0 : 0 < d / (2 * (1 + |r| + |b|)) := by positivity
+  have hεS : (d / (2 * (1 + |r| + |b|))) * (|r| + |b|) < d / 2 := by
+    have hstep : (d / (2 * (1 + |r| + |b|))) * (|r| + |b|)
+        < (d / (2 * (1 + |r| + |b|))) * (1 + |r| + |b|) :=
+      mul_lt_mul_of_pos_left (by linarith) hε0
+    have heq : (d / (2 * (1 + |r| + |b|))) * (1 + |r| + |b|) = d / 2 := by
+      have hne : (1 : ℝ) + |r| + |b| ≠ 0 := by linarith
+      field_simp
+    linarith
+  have hlo : -(|r| + |b|) ≤ r + b := by
+    have := abs_le.mp hrb
+    linarith
+  have h2 := mul_le_mul_of_nonneg_left hlo hε0.le
+  linarith
+
+/-- **Класс из двух точек: Парето-точка поддерживается скаляризацией.** Если оси различают
+    `A` и `B` и `B` не доминирует `A` (`¬ Dominates ax A B`), то есть положительный вектор
+    весов `w` с `w·A < w·B`: вес 1 на оси, где `A` строго лучше, и `ε` на остальных.
+    Контраст с `dent_weighted_not_min` (P2-378): в классе из ТРЁХ точек это уже неверно -
+    граница поддерживаемости начинается с трёх точек. -/
+theorem two_point_supported {X : Type*} (ax : Axes X) (A B : X)
+    (hne : ax.obj A ≠ ax.obj B ∨ ax.risk A ≠ ax.risk B ∨ ax.bytes A ≠ ax.bytes B)
+    (hAB : ¬ Dominates ax A B) :
+    ∃ w1 w2 w3 : ℝ, 0 < w1 ∧ 0 < w2 ∧ 0 < w3 ∧
+      w1 * ax.obj A + w2 * ax.risk A + w3 * ax.bytes A
+        < w1 * ax.obj B + w2 * ax.risk B + w3 * ax.bytes B := by
+  have hex : ax.obj A < ax.obj B ∨ ax.risk A < ax.risk B ∨ ax.bytes A < ax.bytes B := by
+    by_contra h
+    push Not at h
+    refine hAB ?_
+    rcases h with ⟨h1, h2, h3⟩
+    have hstrict : ax.obj B < ax.obj A ∨ ax.risk B < ax.risk A ∨ ax.bytes B < ax.bytes A := by
+      rcases hne with h | h | h
+      · left; exact lt_of_le_of_ne h1 (Ne.symm h)
+      · right; left; exact lt_of_le_of_ne h2 (Ne.symm h)
+      · right; right; exact lt_of_le_of_ne h3 (Ne.symm h)
+    exact ⟨h1, h2, h3, hstrict⟩
+  rcases hex with h | h | h
+  · set e := (ax.obj B - ax.obj A)
+      / (2 * (1 + |ax.risk B - ax.risk A| + |ax.bytes B - ax.bytes A|)) with he
+    refine ⟨1, e, e, ?_, ?_, ?_, ?_⟩
+    · norm_num
+    · rw [he]; positivity
+    · rw [he]; positivity
+    · have k := pos_of_eps (ax.obj B - ax.obj A) (ax.risk B - ax.risk A)
+        (ax.bytes B - ax.bytes A) (by linarith)
+      rw [← he] at k
+      linarith
+  · set e := (ax.risk B - ax.risk A)
+      / (2 * (1 + |ax.obj B - ax.obj A| + |ax.bytes B - ax.bytes A|)) with he
+    refine ⟨e, 1, e, ?_, ?_, ?_, ?_⟩
+    · rw [he]; positivity
+    · norm_num
+    · rw [he]; positivity
+    · have k := pos_of_eps (ax.risk B - ax.risk A) (ax.obj B - ax.obj A)
+        (ax.bytes B - ax.bytes A) (by linarith)
+      rw [← he] at k
+      linarith
+  · set e := (ax.bytes B - ax.bytes A)
+      / (2 * (1 + |ax.obj B - ax.obj A| + |ax.risk B - ax.risk A|)) with he
+    refine ⟨e, e, 1, ?_, ?_, ?_, ?_⟩
+    · rw [he]; positivity
+    · rw [he]; positivity
+    · norm_num
+    · have k := pos_of_eps (ax.bytes B - ax.bytes A) (ax.obj B - ax.obj A)
+        (ax.risk B - ax.risk A) (by linarith)
+      rw [← he] at k
+      linarith
+
 end Hagi.Unified.IdealModel
