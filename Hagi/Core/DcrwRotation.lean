@@ -198,7 +198,7 @@ theorem clamp01_idem (x : ℝ) : clamp01 (clamp01 x) = clamp01 x := by
   have h0 : 0 ≤ clamp01 x := (clamp01_mem x).1
   have h1 : clamp01 x ≤ 1 := (clamp01_mem x).2
   have h2 : (min 1 (clamp01 x) : ℝ) = clamp01 x := min_eq_right h1
-  show max 0 (min 1 (clamp01 x)) = clamp01 x
+  change max 0 (min 1 (clamp01 x)) = clamp01 x
   rw [h2]
   exact max_eq_right h0
 
@@ -209,7 +209,7 @@ theorem clamp01_eq_self_iff (x : ℝ) : clamp01 x = x ↔ 0 ≤ x ∧ x ≤ 1 :=
     rw [← h]
     exact clamp01_mem x
   · intro h
-    show max 0 (min 1 x) = x
+    change max 0 (min 1 x) = x
     rw [min_eq_right h.2, max_eq_right h.1]
 
 /-- Кламп монотонен (порядок — свойство, которого у групповой фазы нет). -/
@@ -229,7 +229,7 @@ theorem clamp01_eq_zero_iff (x : ℝ) : clamp01 x = 0 ↔ x ≤ 0 := by
       norm_num at hmin
   · intro h
     have h2 : (min 1 x : ℝ) = x := min_eq_right (le_trans h (by norm_num))
-    show max 0 (min 1 x) = 0
+    change max 0 (min 1 x) = 0
     rw [h2]
     exact max_eq_left h
 
@@ -244,7 +244,7 @@ theorem clamp01_eq_one_iff (x : ℝ) : clamp01 x = 1 ↔ 1 ≤ x := by
       · exact h1
     exact le_trans hmin (min_le_right _ _)
   · intro h
-    show max 0 (min 1 x) = 1
+    change max 0 (min 1 x) = 1
     rw [min_eq_left h]
     exact max_eq_right (by norm_num)
 
@@ -264,5 +264,85 @@ theorem clamp01_not_additive : clamp01 ((3/5 : ℝ) + 3/5) ≠ clamp01 (3/5) + c
   have h2 : clamp01 ((3/5 : ℝ) + 3/5) = 1 := (clamp01_eq_one_iff _).mpr (by norm_num)
   rw [h2]
   norm_num
+
+
+/-! ### Шов по фазе φ: углы косетов как клампы и C₄-неподвижные точки переключения
+
+Абстракция Desmos-фазы: у активного косета `k ∈ {+1, −1}` угол `θ = k·(π/2)·θw`,
+где `θw ∈ [0,1]` — окно вращения (`θw = clamp01(φ − сдвиг)`). На швах `φ ∈ {1/2, 5}`
+обе фазы лежат в `{0, 1}` — это C₄-неподвижные точки: `|Re(z²)|` при `θw ∈ {0,1}`
+не зависит от косета (`abs_reSq_rotUnits_zero/one`), поэтому смена ролей
+«фигура ↔ фон» невидима для самого поля.
+-/
+
+/-- Обратный четверть-поворот (умножение на `−i`): `(x, y) ↦ (y, −x)`. -/
+def quarterRtInv (z : ℝ × ℝ) : ℝ × ℝ := (z.2, -z.1)
+
+/-- `rotPair (−π/2)` — обратный четверть-поворот. -/
+lemma rotPair_neg_pi_half (z : ℝ × ℝ) :
+    rotPair (-(Real.pi / 2)) z = quarterRtInv z := by
+  simp [rotPair, quarterRtInv]
+
+/-- `|Re(z²)|` не меняется при повороте на `−π/2`. -/
+lemma abs_reSq_rotPair_neg_pi_half (z : ℝ × ℝ) :
+    |reSqPair (rotPair (-(Real.pi / 2)) z)| = |reSqPair z| := by
+  rw [rotPair_neg_pi_half]
+  simp only [reSqPair, quarterRtInv]
+  rw [show (z.2 ^ 2 - (-z.1) ^ 2) = -(z.1 ^ 2 - z.2 ^ 2) from by ring, abs_neg]
+
+/-- Угол активного косета `k ∈ {±1}`: `rotUnits k θ z = rotPair (k·(π/2)·θ) z` —
+    в Desmos `θ = median(0,1, …)` (окно вращения), масштаб `π/2`. -/
+noncomputable def rotUnits (k θ : ℝ) (z : ℝ × ℝ) : ℝ × ℝ :=
+  rotPair (k * (Real.pi / 2) * θ) z
+
+/-- При `θw = 0` окно вращения выключено: `rotUnits k 0 = id`. -/
+lemma rotUnits_zero (k : ℝ) (z : ℝ × ℝ) : rotUnits k 0 z = z := by
+  simp [rotUnits, rotPair_zero]
+
+/-- **Шов при `θw = 1`**: для `k ∈ {±1}` `|Re(z²)|` совпадает с исходным —
+    C₄-неподвижная точка (поворот на `±π/2` не меняет модуль). -/
+lemma abs_reSq_rotUnits_one (k : ℝ) (hk : k = 1 ∨ k = -1) (z : ℝ × ℝ) :
+    |reSqPair (rotUnits k 1 z)| = |reSqPair z| := by
+  rcases hk with rfl | rfl
+  · simp only [rotUnits]
+    rw [show (1 : ℝ) * (Real.pi / 2) * 1 = Real.pi / 2 from by norm_num,
+      rotPair_pi_half, abs_reSq_quarterRt]
+  · simp only [rotUnits]
+    rw [show (-1 : ℝ) * (Real.pi / 2) * 1 = -(Real.pi / 2) from by norm_num,
+      abs_reSq_rotPair_neg_pi_half]
+
+/-- Окно вращения косета `+1`: `θw = clamp01 (φ − 6)` (вращается только на `φ ∈ [6, 7]`). -/
+noncomputable def phaseP (φ : ℝ) : ℝ := clamp01 (φ - 6)
+
+/-- Окно вращения косета `−1`: `θw = clamp01 (φ − 2)` (вращается только на `φ ∈ [2, 3]`). -/
+noncomputable def phaseM (φ : ℝ) : ℝ := clamp01 (φ - 2)
+
+/-- **Шов `φ = 1/2`**: обе фазы в `0` (C₄-неподвижны). -/
+theorem seam_half : phaseP (1 / 2) = 0 ∧ phaseM (1 / 2) = 0 := by
+  constructor
+  · unfold phaseP
+    exact (clamp01_eq_zero_iff _).mpr (by norm_num)
+  · unfold phaseM
+    exact (clamp01_eq_zero_iff _).mpr (by norm_num)
+
+/-- **Шов `φ = 5`**: `θ_+ = 0`, `θ_− = 1` — обе в C₄-неподвижных точках. -/
+theorem seam_five : phaseP 5 = 0 ∧ phaseM 5 = 1 := by
+  constructor
+  · unfold phaseP
+    exact (clamp01_eq_zero_iff _).mpr (by norm_num)
+  · unfold phaseM
+    exact (clamp01_eq_one_iff _).mpr (by norm_num)
+
+/-- **Шов невидим для чтения**: в точках переключения (`φ = 1/2` и `φ = 5`) чтение
+    `|Re(z²)|` у обоих косетов равно `|Re(z²)|` исходного `z` — смена ролей
+    «фигура ↔ фон» не создаёт скачка поля. -/
+theorem seam_readout_invisible (φ : ℝ) (hφ : φ = 1 / 2 ∨ φ = 5) (z : ℝ × ℝ) :
+    |reSqPair (rotUnits 1 (phaseP φ) z)| = |reSqPair z| ∧
+      |reSqPair (rotUnits (-1) (phaseM φ) z)| = |reSqPair z| := by
+  rcases hφ with rfl | rfl
+  · rw [(seam_half).1, (seam_half).2, rotUnits_zero, rotUnits_zero]
+    exact ⟨rfl, rfl⟩
+  · rw [(seam_five).1, (seam_five).2]
+    exact ⟨by rw [rotUnits_zero], abs_reSq_rotUnits_one (-1) (Or.inr rfl) z⟩
 
 end Hagi.Core
