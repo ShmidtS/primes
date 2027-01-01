@@ -2736,6 +2736,16 @@ gauge) — здесь gauge-калибровка `D` добавлена обоб
 `CodedSizeQAT` (битовая цена `B_range`: `range_coder_symbol_overhead`, `range_coder_overhead_bound`).
 `CI: PASS` (941 модуль, 10 659 → 10 669 теорем (+10: 5+5), 3126 → 3128 defs).
 
+**`P2-410` — закрыт «кирпич» Mathlib 4.37: выпуклость logSumExp в форме `ConvexOn` (`lse_convexOn`).**
+`Hagi/Math/Info/InfoCore.lean` +1 теорема: **`lse_convexOn : ConvexOn ℝ Set.univ lse`** —
+`lse (a•x + b•y) ≤ a·lse x + b·lse y` при `a,b > 0`, `a+b = 1` (частный случай
+`lse_weighted_le` с `Fin 2`; через `convexOn_iff_forall_pos`). В книге (7.5 «Что осталось
+открытым») выпуклость `logSumExp` числилась как отсутствующая в Mathlib 4.37 — теперь есть
+прямая `ConvexOn`-форма, совместимая с API выпуклости Mathlib (можно подавать в
+`ConvexOn.map_sum_le` и пр.).
+Численно: 2000 случайных `(x, y, a)` (`n = 2…6`) — неравенство выпуклости **0 нарушений**.
+`CI: PASS` (940 модулей, 10 669 → 10 670 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

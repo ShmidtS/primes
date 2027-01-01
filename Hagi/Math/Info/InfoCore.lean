@@ -1769,6 +1769,18 @@ theorem lse_weighted_le (w : Fin N → ℝ) (z : Fin N → k → ℝ)
     Real.log_rpow (hSpos a) _] at hlog
   exact hlog
 
+/-- **Выпуклость `lse` в форме `ConvexOn`** (кирпич, отсутствующий в Mathlib 4.37):
+    `lse (a•x + b•y) ≤ a·lse x + b·lse y` при `a,b > 0`, `a+b = 1`.
+    Частный случай `lse_weighted_le` с `Fin 2`. -/
+theorem lse_convexOn : ConvexOn ℝ (Set.univ : Set (k → ℝ)) lse := by
+  rw [convexOn_iff_forall_pos]
+  refine ⟨convex_univ, ?_⟩
+  intro x _ y _ a b ha hb hab
+  have := lse_weighted_le (N := 2) (![a, b]) (![x, y])
+    (by intro i; fin_cases i <;> simp [ha, hb])
+    (by rw [Fin.sum_univ_two]; simp [hab])
+  simpa [Fin.sum_univ_two] using this
+
 omit [NeZero N] in
 /-- Взвешенная оценка ансамбля для перекрёстной энтропии:
 `ceOneHot t (weighted mixture of the z a) ≤ ∑ a, w a * ceOneHot t (z a)`,
