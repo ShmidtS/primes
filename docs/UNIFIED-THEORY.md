@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 926 модулей, 10579 теорем, 3107 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 926 модулей, 10583 теорем, 3107 определений;
 `h_emp_*` — 99 вхождений по 35 файлам, из них доказаны как теоремы 10 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 
@@ -559,7 +559,7 @@ SQLite/FTS5-архива) — 3 инварианта
 | memory/remember/consolidate/learn_from_dialog (prompt-сборка, append-only, архивация-до-ingest) | hagi/selfdev/unified.py:2543-2580 | Да — `Hagi/Theory/KnowledgeConsolidation.lean` (3 теоремы, membership-уровень) | (done) |
 | Hybrid retrieval: FTS5-bm25 candidate set → gemma-cosine rerank (+ fallback полный cosine-sweep на rare-token) | hagi/memory_store/__init__.py:55-80 | Pin формализован (P2-380): `hybrid_filter_drops_global_best` — top-1 по подмножеству кандидатов ≠ глобальный top-1 (контрпример: оценки 1/10, 8/10, 9/10; `C = {0, 1}`), фильтр может выкинуть глобально лучшего | med |
 | Incremental embedding-индекс (страницы после первого запроса эмбеддятся лениво; fix про «stale semantic index») | hagi/memory_store/__init__.py:24-54 | Нет | low |
-| Replay budget-split: fresh + cumulative replay всех доменов, replay_cap = total budget, per_domain = budget/n_past, floor 8000 байт | hagi/selfdev/unified.py:303-351 | Нет | med |
+| Replay budget-split: fresh + cumulative replay всех доменов, replay_cap = total budget, per_domain = replay_budget / n_past (порог 8 КБ СНЯТ: суммарно превышал бюджет и усечение оставляло только первые домены — `floor_split_starves`), хвост 0.4 — худшим | hagi/selfdev/unified.py:605-640 | Частично (P2-381): `equal_split_covers`, `equal_split_total_le`, `equal_split_leftover_lt`, `floor_split_starves` — арифметика раскладки | med |
 | Forgetting-метрика: per-domain CE на собственном holdout после cumulative-тренировки (evolve_step) | hagi/selfdev/unified.py (evolve_step) | Нет (CE над NN-выходами) | high |
 | Anti-forgetting gate (P0 fix): incumbent CE измеряется ДО weight-обновлений; деплой-лог = CE последнего repeat, не min | hagi/selfdev/unified.py (ingest: замер до обновления весов) | Нет (порядок измерение→обновление формализуем как state-monotonicity, но сам CE — high) | med |
 | Semantic distill ALWAYS ON: gemma-учитель → cosine-align hidden LM на фрагментах (SemanticDistillHead.align_step) | hagi/models/lm.py:127-167 | Частично смежное: topk-бюджет/хвосты (Hagi/Data/Distill.lean), quant-сертификат + consolidation_bound (Hagi/Model/DistillCert.lean); сам align-цикл — нет | high |

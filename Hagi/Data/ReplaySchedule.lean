@@ -126,4 +126,38 @@ theorem replay_bound_share (p : ℕ) (_hp : 0 < p) (f : ℕ → ℝ) (f₀ δ ρ
       _ = δ := by ring
   linarith
 
+/-- **Равная раскладка покрывает все домены.** `per_domain = replay_budget / n_past`
+    (`unified.py:626`): при `n_past ≤ B` каждая доля не меньше байта (`1 ≤ B / n_past`). -/
+theorem equal_split_covers (B n : ℕ) (hn : 0 < n) (hB : n ≤ B) :
+    1 ≤ B / n := by
+  rw [Nat.le_div_iff_mul_le hn]
+  simpa using hB
+
+/-- **Сумма равных квот не превышает бюджет**: `n·(B/n) ≤ B`. -/
+theorem equal_split_total_le (B n : ℕ) :
+    n * (B / n) ≤ B := by
+  have h := Nat.div_mul_le_self B n
+  rw [mul_comm]
+  exact h
+
+/-- **Остаток равной раскладки меньше числа доменов**: `B − n·(B/n) < n`. -/
+theorem equal_split_leftover_lt (B n : ℕ) (hn : 0 < n) :
+    B - n * (B / n) < n := by
+  have h := Nat.div_add_mod B n
+  have hmod := Nat.mod_lt B hn
+  omega
+
+/-- **Порог на домен обрекает хвост.** Если каждому домену дать пол `F` и усечь
+    конкатенацию до бюджета `B`, то при `n > B/F + 1` некоторый домен начинается не
+    раньше `B` — после усечения он получает НОЛЬ байт (`∃ i < n, B ≤ i·F`).
+    `unified.py:621-627`: прежний порог 8 КБ на домен суммарно превышал бюджет, и
+    усечение `[:total_cap]` оставляло только первые домены — «расслоение незаметно
+    вырождалось в повтор домена №1»; порог снят, раскладка равная (`equal_split_*`). -/
+theorem floor_split_starves (B n F : ℕ) (hF : 0 < F) (hn : B / F + 1 < n) :
+    ∃ i, i < n ∧ B ≤ i * F := by
+  refine ⟨B / F + 1, hn, ?_⟩
+  have h := Nat.div_add_mod B F
+  have hmod := Nat.mod_lt B hF
+  nlinarith
+
 end Hagi.Data.ReplaySchedule
