@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI project. All rights reserved.
 -/
 import Hagi.Probability.ZeroFailureCert
+import Hagi.Probability.ZeroFailureCertClip
 
 /-!
 # Оптимальность архитектуры: определение и критерий U = L

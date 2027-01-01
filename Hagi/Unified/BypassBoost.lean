@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 import Hagi.Math.Info.InfoCore
 import Hagi.Probability.ZeroFailureCert
+import Hagi.Probability.ZeroFailureCertClip
 
 /-!
 # BypassBoost — маржинальный буст логита точного словаря вместо константы

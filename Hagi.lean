@@ -404,6 +404,7 @@ import Hagi.Probability.RademacherKhinchin
 import Hagi.Probability.RademacherQuadratic
 import Hagi.Probability.TraceEstimateCert
 import Hagi.Probability.ZeroFailureCert
+import Hagi.Probability.ZeroFailureCertClip
 import Hagi.Probability.RelativeDivergenceGate
 import Hagi.Probability.Optimality
 import Hagi.Probability.OptimalityFamily

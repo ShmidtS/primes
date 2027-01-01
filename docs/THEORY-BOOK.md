@@ -2489,6 +2489,19 @@ namespace (`Hagi.Optimization` / `Hagi.Autonomy` — как в исходник�
 используется только внутри Math-семейства). `CI: PASS` (930 модулей, 10602 теоремы,
 3111 defs).
 
+**`P2-390` — split god-file `ZeroFailureCert` (1869 → 805 + 1090).**
+`Hagi/Probability/ZeroFailureCert.lean` (805) — правило нуля отказов, `fewFailures*`,
+PriorInit, начало `LowerBound` (мини-макс, `kl_uniform_ge`, `sum_mass_partition`,
+`jensen_avg_mass`, `minimax_partition_avg`, `calib_partition_bound`,
+`degenerate_avg_upper`). Новый **`Hagi/Probability/ZeroFailureCertClip.lean`** (1090) —
+клип логитов (`clip_deriv_zero_left/right`, `clip_freezes_tail`), `kl_le_of_log_ratio`,
+`entry_sq_le_frobSq`, `kl_le_of_logit_frob`, `fiber_le`, `kl_push_le_nonneg`,
+`marg1/marg2/pushSnd`, секции `StreamSplit` и `TrunkCacheSplit`. Тот же
+`namespace Hagi.Probability` → имена не менялись; B импортирует A. Импорт нового модуля
+добавлен 3 файлам, реально использующим вынесенное (`Probability/Optimality`,
+`Theory/StackDepthCond`, `Unified/BypassBoost`) + `Hagi.lean`. `CI: PASS`
+(931 модуль, 10602 теоремы, 3111 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

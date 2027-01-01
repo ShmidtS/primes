@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Probability.ZeroFailureCert
+import Hagi.Probability.ZeroFailureCertClip
 
 /-!
 # Условная глубина стека: предиктор, видящий только `a`, не оптимален
