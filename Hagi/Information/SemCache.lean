@@ -213,4 +213,41 @@ theorem hybrid_filter_drops_global_best :
     fin_cases y <;> norm_num
   · norm_num
 
+
+section LazyFill
+
+variable {ι : Type} [DecidableEq ι]
+
+/-- Ленивое пополнение кэша векторов: к уже посчитанным `vec` добавляются
+    ровно страницы `pages \ vec` (метод _ensure_vectors, memory_store/__init__.py). -/
+def lazyFill (vec pages : Finset ι) : Finset ι := vec ∪ (pages \ vec)
+
+theorem lazyFill_covers (vec pages : Finset ι) : pages ⊆ lazyFill vec pages := by
+  intro x hx
+  by_cases h : x ∈ vec
+  · exact Finset.mem_union_left _ h
+  · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hx, h⟩)
+
+theorem lazyFill_eq_union (vec pages : Finset ι) : lazyFill vec pages = vec ∪ pages := by
+  ext x
+  simp [lazyFill]
+
+theorem lazyFill_eq_of_subset {vec pages : Finset ι} (h : vec ⊆ pages) :
+    lazyFill vec pages = pages := by
+  rw [lazyFill_eq_union]
+  exact Finset.union_eq_right.mpr h
+
+theorem lazyFill_idem (vec pages : Finset ι) :
+    lazyFill (lazyFill vec pages) pages = lazyFill vec pages := by
+  rw [lazyFill_eq_union (vec := lazyFill vec pages) (pages := pages)]
+  exact Finset.union_eq_left.mpr (lazyFill_covers vec pages)
+
+theorem lazyFill_new_count (vec pages : Finset ι) :
+    (lazyFill vec pages \ vec).card = (pages \ vec).card := by
+  congr 1
+  ext x
+  simp [lazyFill]
+
+end LazyFill
+
 end Hagi.Information.SemCache
