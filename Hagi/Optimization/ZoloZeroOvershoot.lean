@@ -462,5 +462,110 @@ theorem zoloP_deriv_one_code_x0 :
         / ((6/10)^3 * (6/10 + 1)^2) := by norm_num
     linarith [h]
 
+/-- **Факторизация `p(x) − x`**: `(1−x)·x·(x+1)·(4x₀³+3x₀²−(2x₀+1)x²) / (2x₀³(x₀+1)²)`. -/
+theorem zoloP_sub_self_form (x₀ x : ℝ) (h₀ : 0 < x₀) :
+    zoloP x₀ x - x
+      = (1 - x) * x * (x + 1)
+          * (4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * x ^ 2)
+        / (2 * x₀ ^ 3 * (x₀ + 1) ^ 2) := by
+  have hx₀ : x₀ ≠ 0 := ne_of_gt h₀
+  have hx₁ : x₀ + 1 ≠ 0 := by positivity
+  unfold zoloP zoloA zoloB zoloC
+  field_simp
+  ring
+
+/-- При `x₀ ≥ 1` скобка `4x₀³+3x₀²−(2x₀+1)x²` неотрицательна на `[0,1]`. -/
+theorem zolo_bracket_nonneg (x₀ x : ℝ) (h : 1 ≤ x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    0 ≤ 4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * x ^ 2 := by
+  have hx2 : x ^ 2 ≤ 1 := by nlinarith
+  have h2 : (2 * x₀ + 1) * x ^ 2 ≤ 2 * x₀ + 1 := by
+    have : 0 ≤ 2 * x₀ + 1 := by linarith
+    nlinarith
+  have h3 : 2 * x₀ + 1 ≤ 4 * x₀ ^ 3 + 3 * x₀ ^ 2 := by nlinarith [sq_nonneg (x₀ - 1), h]
+  linarith
+
+/-- **Рост при `x₀ ≥ 1`**: `x ≤ p(x)` на `[0,1]`. -/
+theorem zolo_ge_self_of_ge_one (x₀ x : ℝ) (h : 1 ≤ x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    x ≤ zoloP x₀ x := by
+  have h₀ : 0 < x₀ := by linarith
+  have hfac := zoloP_sub_self_form x₀ x h₀
+  have hbr := zolo_bracket_nonneg x₀ x h hx0 hx1
+  have hden : 0 < 2 * x₀ ^ 3 * (x₀ + 1) ^ 2 := by positivity
+  have hpos : 0 ≤ (1 - x) * x * (x + 1)
+      * (4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * x ^ 2)
+      / (2 * x₀ ^ 3 * (x₀ + 1) ^ 2) := by
+    apply div_nonneg _ hden.le
+    have hx1' : 0 ≤ 1 - x := by linarith
+    have hx1'' : 0 ≤ x + 1 := by linarith
+    exact mul_nonneg (mul_nonneg (mul_nonneg hx1' hx0) hx1'') hbr
+  linarith [hfac]
+
+/-- **Сходимость к 1 при `x₀ ≥ 1`**: из `x ∈ (0,1]` имеем `p^k(x) → 1`. -/
+theorem zolo_ge_one_tendsto (x₀ x : ℝ) (hx0 : 1 ≤ x₀) (hx : 0 < x) (hx1 : x ≤ 1) :
+    Filter.Tendsto (fun k => zoloIter x₀ k x) Filter.atTop (nhds 1) := by
+  have h₀ : 0 < x₀ := by linarith
+  have hmem : ∀ k, 0 ≤ zoloIter x₀ k x ∧ zoloIter x₀ k x ≤ 1 := by
+    intro k
+    induction k with
+    | zero => exact ⟨hx.le, hx1⟩
+    | succ k ih =>
+      refine ⟨le_trans ih.1 (zolo_ge_self_of_ge_one x₀ _ hx0 ih.1 ih.2), ?_⟩
+      exact zolo_le_one x₀ _ h₀ ih.1 ih.2
+  have hmono : Monotone fun k => zoloIter x₀ k x := by
+    apply monotone_nat_of_le_succ
+    intro k
+    exact zolo_ge_self_of_ge_one x₀ _ hx0 (hmem k).1 (hmem k).2
+  have hbdd : BddAbove (Set.range (fun k => zoloIter x₀ k x)) :=
+    ⟨1, by rintro _ ⟨k, rfl⟩; exact (hmem k).2⟩
+  have ht := tendsto_atTop_ciSup hmono hbdd
+  set L : ℝ := ⨆ k, zoloIter x₀ k x with hL
+  have hLle : L ≤ 1 := ciSup_le (fun k => (hmem k).2)
+  have hLge : x ≤ L := by
+    have h0 : zoloIter x₀ 0 x = x := rfl
+    rw [hL]
+    have := le_ciSup hbdd 0
+    simpa [h0] using this
+  have hcont : Continuous fun y : ℝ => zoloP x₀ y := by
+    unfold zoloP
+    fun_prop
+  have hpL : zoloP x₀ L = L := by
+    have h1 : Filter.Tendsto (fun k => zoloP x₀ (zoloIter x₀ k x)) Filter.atTop
+        (nhds (zoloP x₀ L)) := (hcont.tendsto L).comp ht
+    have hshift : Filter.Tendsto (fun k => zoloIter x₀ (k + 1) x) Filter.atTop (nhds L) := by
+      have := ht.comp (Filter.tendsto_add_atTop_nat 1)
+      simpa [Function.comp_def, hL] using this
+    have h2 : (fun k => zoloP x₀ (zoloIter x₀ k x)) = fun k => zoloIter x₀ (k + 1) x := by
+      funext k; rfl
+    rw [h2] at h1
+    exact tendsto_nhds_unique h1 hshift
+  -- из p(L) = L и факторизации: L = 1
+  have hfac := zoloP_sub_self_form x₀ L h₀
+  have hzero : (1 - L) * L * (L + 1)
+      * (4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * L ^ 2) = 0 := by
+    have hden : 0 < 2 * x₀ ^ 3 * (x₀ + 1) ^ 2 := by positivity
+    have : (1 - L) * L * (L + 1)
+        * (4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * L ^ 2)
+        / (2 * x₀ ^ 3 * (x₀ + 1) ^ 2) = 0 := by linarith
+    exact (div_eq_zero_iff.mp this).resolve_right hden.ne'
+  have hLpos : 0 < L := by linarith
+  have hLne : L ≠ 0 := ne_of_gt hLpos
+  have hL1pos : 0 < L + 1 := by linarith
+  have hbr : 0 < 4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * L ^ 2 := by
+    have hgt : 0 < 4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) := by nlinarith [hx0]
+    have hL2 : L ^ 2 ≤ 1 := by nlinarith
+    have h2x : 0 ≤ 2 * x₀ + 1 := by linarith
+    have hmul : (2 * x₀ + 1) * L ^ 2 ≤ 2 * x₀ + 1 := by nlinarith [hL2, h2x]
+    linarith
+  have hLone : L = 1 := by
+    rcases mul_eq_zero.mp hzero with ha | hb
+    · rcases mul_eq_zero.mp ha with ha1 | ha2
+      · rcases mul_eq_zero.mp ha1 with ha3 | ha4
+        · linarith
+        · exact absurd ha4 hLne
+      · exact absurd ha2 (ne_of_gt hL1pos)
+    · exact absurd hb (ne_of_gt hbr)
+  rw [show L = 1 from hLone] at ht
+  exact ht
+
 end Hagi.Optimization.Zolo
 
