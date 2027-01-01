@@ -352,5 +352,44 @@ theorem zolo_one_tendsto (x : ℝ) (hx0 : 0 < x) (hx1 : x ≤ 1) :
   rw [show L = 1 from hLeq] at ht
   exact ht
 
+/-- **Ложная неподвижная точка при `x₀ = 1/2`**: `x* = √(5/8)` — неподвижная точка
+    итерации `x ↦ p(x)`: `p(x*) = x*`, при `0 < x* < 1`. Факторизация
+    `p(x) − x = (32x/9)(x² − 1)(x² − 5/8)`. -/
+theorem zolo_half_factor (x : ℝ) :
+    zoloP (1 / 2) x - x = (32 * x / 9) * (x ^ 2 - 1) * (x ^ 2 - 5 / 8) := by
+  unfold zoloP zoloA zoloB zoloC
+  norm_num
+  ring
+
+/-- **Ложная неподвижная точка при `x₀ = 1/2`**: `x* = √(5/8)` — неподвижная точка
+    итерации `x ↦ p(x)`: `p(x*) = x*`, при `0 < x* < 1`. -/
+theorem zolo_half_fixed :
+    zoloP (1 / 2) (Real.sqrt (5 / 8)) = Real.sqrt (5 / 8) := by
+  have h := zolo_half_factor (Real.sqrt (5 / 8))
+  have hsq : Real.sqrt (5 / 8) ^ 2 = 5 / 8 := Real.sq_sqrt (by norm_num)
+  rw [hsq] at h
+  have hzero : (32 * Real.sqrt (5 / 8) / 9) * (5 / 8 - 1) * (5 / 8 - 5 / 8) = 0 := by ring
+  linarith [h, hzero]
+
+/-- **Итерация застревает**: из `x*` семейство `x₀ = 1/2` не движется никогда. -/
+theorem zoloIter_half_fixed :
+    ∀ k : ℕ, zoloIter (1 / 2) k (Real.sqrt (5 / 8)) = Real.sqrt (5 / 8) := by
+  intro k
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change zoloP (1 / 2) (zoloIter (1 / 2) k (Real.sqrt (5 / 8))) = Real.sqrt (5 / 8)
+    rw [ih]
+    exact zolo_half_fixed
+
+/-- `x*` строго внутри `(0,1)`. -/
+theorem zolo_half_fixed_lt_one : Real.sqrt (5 / 8) < 1 := by
+  have : (0 : ℝ) ≤ 5 / 8 := by norm_num
+  have h : Real.sqrt (5 / 8) ^ 2 < 1 := by rw [Real.sq_sqrt this]; norm_num
+  nlinarith [Real.sqrt_nonneg (5 / 8)]
+
+theorem zolo_half_fixed_pos : 0 < Real.sqrt (5 / 8) :=
+  Real.sqrt_pos.mpr (by norm_num)
+
 end Hagi.Optimization.Zolo
 
