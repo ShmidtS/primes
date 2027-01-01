@@ -1,5 +1,6 @@
 import Hagi.Contracts.CEStepCertificate
 import Hagi.Model.BatchCEDescent
+import Hagi.Model.BatchCEDescentDirection
 import Hagi.Model.CEExpansion
 import Hagi.Model.CEHeldout
 import Hagi.Unified.ParetoExecution

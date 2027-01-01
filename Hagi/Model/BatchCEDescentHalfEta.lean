@@ -1,6 +1,7 @@
 import Hagi.Model.CEDescent
 import Hagi.Probability.FiniteFamilyConfidenceEmpirical
 import Hagi.Model.BatchCEDescent
+import Hagi.Model.BatchCEDescentDirection
 
 /-!
 # BatchCEDescentHalfEta

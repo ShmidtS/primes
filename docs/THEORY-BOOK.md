@@ -2624,6 +2624,14 @@ O(1/T) без PL, шумовой пол SGD, оптимальный шаг, ми
 `Model.LseLine.exp_sum_line_pos` по namespace; добавлен докстринг). Импорт нового модуля
 получил `Model/CEGlobalConvergence` + `Hagi.lean`. `CI: PASS` (936 модулей, 10 640 теорем).
 
+**`P2-401` — split `BatchCEDescent` (1714 → 1127 + 605).**
+`Hagi/Model/BatchCEDescent.lean` (1127) — блоки `BatchCEDescentCommon`,
+`BatchCEDescentArithmetic`, `BatchCEDescentSafeStep`. Новый
+**`Hagi/Model/BatchCEDescentDirection.lean`** (605) — блок `BatchCEDescentDirection`
+и замыкающий namespace. Тот же namespace `Hagi.Model.BatchCEDescent` ⇒ имена не менялись;
+B импортирует A; импорт нового модуля получили 2 потребителя (`Contracts/BatchCEStepCore`,
+`Model/BatchCEDescentHalfEta`) + `Hagi.lean`. `CI: PASS` (937 модулей, 10 640 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
