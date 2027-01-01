@@ -1497,7 +1497,7 @@ adapter-transfer(-auto), band-check, adapter-snap-grow, adapter-rank-adaptive, a
 
 ### 31.1 Стохастический импульс: скорость, пол, расписание
 
-Формализация: [FreedmanMarkov.lean](Hagi/Probability/FreedmanMarkov.lean), [TrueStorm.lean](Hagi/State/TrueStorm.lean),
+Формализация: [FreedmanMarkov.lean](Hagi/Math/FreedmanMarkov.lean), [TrueStorm.lean](Hagi/State/TrueStorm.lean),
 [StormCompose.lean](Hagi/Unified/StormCompose.lean).
 
 1. `storm_last_iterate`, `storm_rate_bound`, `storm_rate_uniform`: явная скорость STORM по

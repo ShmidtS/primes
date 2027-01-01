@@ -2444,6 +2444,21 @@ semantic index»). `lazyFill_eq_union` / `lazyFill_eq_of_subset` — резул�
 `Hagi.lean`). `CI: PASS` (927 модулей, 10602 теоремы, 3111 defs, LayerLint ✓, NsLint 24/24,
 ReachLint 951).
 
+**`P2-387` — `FreedmanMarkov` переехал в Math-слой и распилен на два файла.**
+(а) Файл `Hagi/Probability/FreedmanMarkov.lean` (3027 строк) зависел только от `Mathlib` +
+`Hagi.Math.FreedmanPmfMean` (импорты `Probability.Azuma`/`Probability.Freedman` в нём не
+использовались) → перенесён в `Hagi/Math/FreedmanMarkov.lean`, namespace `Hagi.Probability` →
+`Hagi.Math`. Обновлены 10 импортёров; в `Probability.FreedmanAdaptive` добавлен явный
+`import Hagi.Probability.Freedman` (раньше приходил транзитивно через FreedmanMarkov), пути в
+`STATUS.md`/`ALGORITHMS.md`. (б) Файл распилен по границе объявлений: `FreedmanMarkov` (1056
+строк: `pmfMean_exp_le`, `markovLaw`, `finite_freedman`, `errT`/`errD`, `kernel_tower_bound_sup`)
++ новый **`Hagi/Math/MarkovTowerBounds.lean`** (1989 строк: стационарный уровень шума башни,
+оптимальный пол, вариантные/общие границы, `stormHist*`, `expected_descent`), тот же namespace
+`Hagi.Math` — имена не меняются, внешние ссылки не трогаются; B импортирует A. Правило
+LayerLint: импорт равного слоя запрещён только между РАЗНЫМИ папками (`tl == my and tfolder !=
+folder`), внутри одной папки — DAG допустим (SphericalSimplex → Math.Info.InfoCore уже так).
+`CI: PASS` (928 модулей, 10602 теоремы, 3111 defs, LayerLint/ReachLint/NsLint ✓).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

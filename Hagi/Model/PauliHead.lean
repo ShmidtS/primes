@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 open scoped BigOperators
 
 namespace Hagi.Model.PauliHead

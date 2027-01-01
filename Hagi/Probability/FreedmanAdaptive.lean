@@ -5,6 +5,7 @@ Authors: HAGI_v2 formalization team
 -/
 
 import Hagi.Probability.Azuma
+import Hagi.Probability.Freedman
 import Mathlib
 import Hagi.Probability.StochasticSafeStep
 

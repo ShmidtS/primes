@@ -1,7 +1,7 @@
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanHistory
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 import Hagi.Probability.StochasticSafeStep
 open Hagi.Math
 

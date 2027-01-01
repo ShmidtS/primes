@@ -6,7 +6,7 @@ Authors: HAGI_v2 formalization team
 
 import Hagi.Probability.Azuma
 import Mathlib
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 open Hagi.Math
 
 /-!

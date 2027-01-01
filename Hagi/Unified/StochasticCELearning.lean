@@ -5,7 +5,7 @@ import Mathlib
 import Hagi.Model.CEGlobalConvergence
 import Hagi.Optimization.PLRate
 import Hagi.Probability.Freedman
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 import Hagi.Unified.StochasticLoop
 open Hagi.Math
 

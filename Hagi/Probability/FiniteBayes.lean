@@ -6,7 +6,7 @@ Authors: HAGI_v2 formalization team
 import Hagi.Probability.LinkedFlip
 import Hagi.Probability.PMFBridge
 import Hagi.Probability.Freedman
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 import Hagi.Probability.FreedmanHistory
 open Hagi.Math
 

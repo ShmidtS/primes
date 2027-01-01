@@ -6,7 +6,7 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.CertifiedEstimator
 import Hagi.Probability.PMFBridge
 import Hagi.Probability.FreedmanAdaptive
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 open Hagi.Math
 
 

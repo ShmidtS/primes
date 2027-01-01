@@ -7,7 +7,7 @@ import Hagi.Model.CEHeldout
 import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanFamilyConfidence
 import Hagi.Probability.FreedmanHistory
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 open Hagi.Math
 
 /-!

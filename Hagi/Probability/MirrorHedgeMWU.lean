@@ -11,7 +11,7 @@ import Hagi.Probability.ChernoffCGF
 import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
-import Hagi.Probability.FreedmanMarkov
+import Hagi.Math.FreedmanMarkov
 import Hagi.Math.Foundations.Hoeffding
 open Hagi.Math
 
