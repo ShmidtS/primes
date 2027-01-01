@@ -3103,6 +3103,20 @@ namespace тот же). Транзитивная зависимость: `Mixing
 `Matrix.rank_eq_finrank_range_toLin` и `range = span{b_i : λ_i ≠ 0}`.
 `CI: PASS` (949 модулей, 10 765 → 10 767 теорем).
 
+**`P2-439` — замкнуто: `‖X_k‖_F² → Matrix.rank (X Xᵀ)` (отождествление через range).**
+`Hagi/Optimization/Table3MatrixCert.lean` +5 теорем (секция `Taylor2Gram`), закрывает
+отложенный пункт `P2-438`:
+- **`rank_eq_finrank_range_euclid`**: `A.rank = finrank ℝ (range (toEuclideanLin A))`
+  (`Matrix.rank_eq_finrank_range_toLin` + `toEuclideanLin_eq_toLin_orthonormal`, `rfl`);
+- **`eigenbasis_sub_linearIndependent`**: подсемейство собственного базиса линейно независимо;
+- **`range_eq_span_nonzero`**: `range T = span{b_i : λ_i ≠ 0}` (прямая и обратная стороны);
+- **`card_nonzero_eig_eq_rank`**: `#{i : λ_i ≠ 0} = Matrix.rank (X Xᵀ)`
+  (`finrank_span_eq_card` + `sub_linearIndependent`);
+- **`frobSq_taylor2MatIter_tendsto_rank`**: при спектре `XXᵀ` в `[0,1]` —
+  **`‖X_k‖_F² → Matrix.rank (X Xᵀ)`**.
+Теперь пункт закрыт полностью: итерация Тейлора–2 переводит фробениусову норму в `√rank`.
+`CI: PASS` (949 модулей, 10 767 → 10 772 теоремы).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

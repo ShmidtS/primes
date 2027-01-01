@@ -1343,6 +1343,105 @@ theorem frobSq_taylor2MatIter_tendsto_full (X : Matrix (Fin d) n ℝ)
   rw [← hlim]
   exact h
 
+/-- Ранг квадратной матрицы = `finrank` образа оператора `toEuclideanLin`. -/
+theorem rank_eq_finrank_range_euclid (A : Matrix (Fin d) (Fin d) ℝ) :
+    A.rank = Module.finrank ℝ (LinearMap.range (Matrix.toEuclideanLin A)) := by
+  rw [Matrix.rank_eq_finrank_range_toLin A
+    (EuclideanSpace.basisFun (Fin d) ℝ).toBasis (EuclideanSpace.basisFun (Fin d) ℝ).toBasis]
+  rfl
+
+omit [Fintype n] in
+/-- Линейная независимость подсемейства собственного базиса (по подмножеству индексов). -/
+theorem eigenbasis_sub_linearIndependent (T : Module.End ℝ (EuclideanSpace ℝ (Fin d)))
+    (hT : T.IsSymmetric) (s : Set (Fin d)) :
+    LinearIndependent ℝ (fun i : s => hT.eigenvectorBasis finrank_euclideanSpace_fin i.1) := by
+  have h := (hT.eigenvectorBasis finrank_euclideanSpace_fin).toBasis.linearIndependent
+  exact h.comp (fun i : s => i.1) Subtype.val_injective
+
+/-- Образ симметричного оператора = span собственных векторов с ненулевыми
+собственными значениями. -/
+theorem range_eq_span_nonzero (T : Module.End ℝ (EuclideanSpace ℝ (Fin d)))
+    (hT : T.IsSymmetric) :
+    LinearMap.range T =
+      Submodule.span ℝ (Set.range (fun i : {i : Fin d //
+        hT.eigenvalues finrank_euclideanSpace_fin i ≠ 0} =>
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i.1)) := by
+  classical
+  apply le_antisymm
+  · rintro v ⟨w, rfl⟩
+    have hw := ((hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' w).symm
+    have hTw : T w = ∑ i, (hT.eigenvalues finrank_euclideanSpace_fin i *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, w⟫_ℝ) •
+          hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+      conv_lhs => rw [hw]
+      rw [map_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [map_smul, hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i, smul_smul, mul_comm]
+      simp
+    rw [hTw]
+    refine Submodule.sum_mem _ fun i _ => ?_
+    by_cases h0 : hT.eigenvalues finrank_euclideanSpace_fin i = 0
+    · rw [h0, zero_mul, zero_smul]; exact Submodule.zero_mem _
+    · have hm : (hT.eigenvalues finrank_euclideanSpace_fin i *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, w⟫_ℝ) •
+            hT.eigenvectorBasis finrank_euclideanSpace_fin i =
+          ((hT.eigenvalues finrank_euclideanSpace_fin i *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, w⟫_ℝ)) •
+            (fun j : {j : Fin d // hT.eigenvalues finrank_euclideanSpace_fin j ≠ 0} =>
+              hT.eigenvectorBasis finrank_euclideanSpace_fin j.1) ⟨i, h0⟩ := rfl
+      rw [hm]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨i, h0⟩, rfl⟩)
+  · rw [Submodule.span_le]
+    rintro _ ⟨⟨i, hi⟩, rfl⟩
+    have hb : hT.eigenvectorBasis finrank_euclideanSpace_fin i =
+        (hT.eigenvalues finrank_euclideanSpace_fin i)⁻¹ •
+          T (hT.eigenvectorBasis finrank_euclideanSpace_fin i) := by
+      rw [hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i, smul_smul]
+      simp [hi]
+    have hbi : (fun j : {j : Fin d // hT.eigenvalues finrank_euclideanSpace_fin j ≠ 0} =>
+        hT.eigenvectorBasis finrank_euclideanSpace_fin j.1) ⟨i, hi⟩ =
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := rfl
+    rw [hbi, hb]
+    exact Submodule.smul_mem _ _
+      (LinearMap.mem_range.mpr ⟨hT.eigenvectorBasis finrank_euclideanSpace_fin i, rfl⟩)
+
+omit [DecidableEq n] in
+/-- **`#{λ_i ≠ 0} = rank (XXᵀ)`** — число ненулевых собственных значений левого грамма
+равно рангу матрицы. -/
+theorem card_nonzero_eig_eq_rank (X : Matrix (Fin d) n ℝ) :
+    Fintype.card {i : Fin d // (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i ≠ 0}
+      = (Matrix.rank (X * Xᵀ)) := by
+  classical
+  set hG := isHermitian_mul_transpose_self X with hGdef
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTdef
+  rw [rank_eq_finrank_range_euclid (X * Xᵀ)]
+  rw [range_eq_span_nonzero (T := Matrix.toEuclideanLin (X * Xᵀ)) hT]
+  have hli : LinearIndependent ℝ
+      (fun i : {i : Fin d // hT.eigenvalues finrank_euclideanSpace_fin i ≠ 0} =>
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i.1) :=
+    eigenbasis_sub_linearIndependent (Matrix.toEuclideanLin (X * Xᵀ)) hT
+      {i : Fin d | hT.eigenvalues finrank_euclideanSpace_fin i ≠ 0}
+  rw [finrank_span_eq_card hli]
+
+omit [DecidableEq n] in
+/-- **Предел нормы = ранг**: при спектре `XXᵀ` в `[0,1]` —
+    `‖X_k‖_F² → Matrix.rank (X * Xᵀ)`. -/
+theorem frobSq_taylor2MatIter_tendsto_rank (X : Matrix (Fin d) n ℝ)
+    (hspec : ∀ i, (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues
+          finrank_euclideanSpace_fin i ≤ 1) :
+    Filter.Tendsto (fun k => Table3Matrix.frobSq (taylor2MatIter X k)) Filter.atTop
+      (nhds ((Matrix.rank (X * Xᵀ) : ℝ))) := by
+  classical
+  have h := frobSq_taylor2MatIter_tendsto X hspec
+  have hcard := sum_ite_indicator_card (fun i =>
+    (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+      (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i)
+  have hrank := card_nonzero_eig_eq_rank X
+  rw [hcard, hrank] at h
+  exact h
+
 end Taylor2Gram
 
 end Table3MatrixCert
