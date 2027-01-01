@@ -2397,6 +2397,19 @@ top-1 = 2 (0.9), не совпадают ✓. Теорем 10 577 → 10 579, о
 Численно: реплика алгоритма на Python, 2000 случайных пар (`|fresh| = 4096…60000`,
 `|replay| = 1…40000`) — `out.endswith(tail)` **2000/2000**. `CI: PASS`.
 
+**`P2-383` — чередование replay не теряет и не дублирует байты (длина сохраняется).**
+`Hagi/Data/ReplaySchedule.lean` +10 лемм. `interleaveReplay_length`: при `block ≤ |fresh|`
+и `block > 0` — `|interleaveReplay fresh replay block| = |fresh| + |replay|`. Доказательство:
+`slice_length` (длина среза `(drop a).take (b−a)` = `b−a`), `mono_slice`,
+`telesc` (телескоп разностей срезов), `map_range_sum` (сумма по `List.range` = `Finset.sum`),
+`goReplay_flatten_length` (длина flatten кусков повтора), `step_fst`/`step_snd`,
+`fold_len` (инвариант foldl: `st.1 ≤ nr` и длина flatten = сумма длин кусков `head` +
+`st.1·|replay|/nr`), `head_tail_length`. Итог: `interleaveReplay` — чистая перестановка
+байтов нового домена и повтора; вместе с `interleave_tail_pure` (P2-382) — «ничего не
+потеряно и контроль чистый».
+Численно: реплика на Python, 3000 случайных пар (`|fresh| = 4096…60000`, `|replay| = 0…40000`,
+включая пустой повтор) — `len(out) = len(fresh)+len(replay)` **3000/3000**. `CI: PASS`.
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

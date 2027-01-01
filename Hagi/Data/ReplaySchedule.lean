@@ -164,14 +164,13 @@ theorem floor_split_starves (B n F : ℕ) (hF : 0 < F) (hn : B / F + 1 < n) :
 
 variable {α : Type}
 
-/-- Недостающие куски повтора до `want` (внутренний `while used_r < want`). -/
-def goReplay (replay : List α) (nr : ℕ) (want : ℕ) : ℕ → List (List α) → List (List α)
-  | u, acc =>
-    if u < want then
-      goReplay replay nr want (u + 1) (acc ++ [(replay.drop (u * replay.length / nr)).take
-        ((u + 1) * replay.length / nr - u * replay.length / nr)])
-    else acc
-termination_by u _ => want - u
+/-- Недостающие куски повтора до `want` (внутренний `while used_r < want`): куски
+    с номерами `u, u+1, …, want−1` в порядке возрастания. -/
+def goReplay (replay : List α) (nr : ℕ) (want : ℕ) (u : ℕ) (acc : List (List α)) :
+    List (List α) :=
+  acc ++ (List.range (want - u)).map (fun j =>
+    (replay.drop ((u + j) * replay.length / nr)).take
+      (((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr))
 
 /-- Один проход цикла по кускам `head`. -/
 def step (head replay : List α) (nf nr : ℕ) (st : ℕ × List (List α)) (i : ℕ) :
@@ -223,5 +222,239 @@ theorem interleave_tail_pure (fresh replay : List α) (block : ℕ) (h : block �
         simp [List.append_assoc]
       · simp only [h5, ite_false]
         exact ⟨_, rfl⟩
+
+lemma slice_length {L : List α} {a b : ℕ} (ha : a ≤ b) (hb : b ≤ L.length) :
+    ((L.drop a).take (b - a)).length = b - a := by
+  rw [List.length_take, List.length_drop]
+  have : b - a ≤ L.length - a := by omega
+  exact min_eq_left this
+
+/-- Срез-граница монотонна: `i ≤ j ⇒ i·L/n ≤ j·L/n`. -/
+lemma mono_slice (L n : ℕ) {i j : ℕ} (h : i ≤ j) : i * L / n ≤ j * L / n :=
+  Nat.div_le_div_right (Nat.mul_le_mul_right L h)
+
+/-- Телескоп разностей срезов: `Σ_{j<d} (((u+j)+1)·L/nr − (u+j)·L/nr) = (u+d)·L/nr − u·L/nr`. -/
+lemma telesc (L nr u d : ℕ) :
+    ∑ j ∈ Finset.range d, (((u + j) + 1) * L / nr - (u + j) * L / nr)
+      = (u + d) * L / nr - u * L / nr := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [Finset.sum_range_succ, ih]
+    have hle : (u + d) * L / nr ≤ (u + d + 1) * L / nr :=
+      mono_slice L nr (Nat.le_succ (u + d))
+    have hc : u * L / nr ≤ (u + d) * L / nr := mono_slice L nr (by omega)
+    have hud : u + d + 1 = u + (d + 1) := by omega
+    rw [← hud]
+    omega
+
+/-- Сумма по `List.range` равна `Finset.sum` по `range`. -/
+lemma map_range_sum (g : ℕ → ℕ) (d : ℕ) :
+    ((List.range d).map g).sum = ∑ j ∈ Finset.range d, g j := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, ih]
+    simp [Finset.sum_range_succ]
+
+
+/-- **Длина flatten-а кусков повтора** `goReplay` равна сумме разностей срезов (телескоп). -/
+lemma goReplay_flatten_length {replay : List α} {nr want u : ℕ} (hnr : 0 < nr)
+    (hw : want ≤ nr) (hu : u ≤ want) :
+    ((goReplay replay nr want u ([] : List (List α))).flatten).length
+      = want * replay.length / nr - u * replay.length / nr := by
+  have hL : replay.length = replay.length := rfl
+  unfold goReplay
+  rw [List.nil_append, List.length_flatten, List.map_map]
+  rw [show (List.length ∘ fun j => (replay.drop ((u + j) * replay.length / nr)).take
+      (((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr))
+      = (fun j => ((replay.drop ((u + j) * replay.length / nr)).take
+      (((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr)).length) from rfl]
+  have hmr := map_range_sum (fun j => (((replay.drop ((u + j) * replay.length / nr)).take
+      (((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr))).length) (want - u)
+  rw [hmr]
+  have hpoint : ∀ j ∈ Finset.range (want - u),
+      ((replay.drop ((u + j) * replay.length / nr)).take
+        (((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr)).length
+      = ((u + j) + 1) * replay.length / nr - (u + j) * replay.length / nr := by
+    intro j hj
+    simp only [Finset.mem_range] at hj
+    apply slice_length
+    · exact mono_slice replay.length nr (Nat.le_succ (u + j))
+    · have h1 : u + j + 1 ≤ nr := by omega
+      have hle : (u + j + 1) * replay.length / nr ≤ nr * replay.length / nr :=
+        Nat.div_le_div_right (Nat.mul_le_mul_right replay.length h1)
+      have heq : nr * replay.length / nr = replay.length := by
+        rw [mul_comm, Nat.mul_div_cancel _ hnr]
+      omega
+  rw [Finset.sum_congr rfl hpoint, telesc replay.length nr u (want - u)]
+  have huw : u + (want - u) = want := by omega
+  rw [huw]
+
+/-- Первая компонента шага: счётчик `used` = максимум из `want`-ов. -/
+lemma step_fst (head replay : List α) (nf nr : ℕ) (st : ℕ × List (List α)) (i : ℕ) :
+    (step head replay nf nr st i).1 = max st.1 (min nr ((i + 1) * nr / nf)) := rfl
+
+/-- Вторая компонента шага: кусок `head` + недостающие куски `replay`. -/
+lemma step_snd (head replay : List α) (nf nr : ℕ) (st : ℕ × List (List α)) (i : ℕ) :
+    (step head replay nf nr st i).2
+      = (st.2 ++ [(head.drop (i * head.length / nf)).take
+          ((i + 1) * head.length / nf - i * head.length / nf)])
+        ++ ((List.range (min nr ((i + 1) * nr / nf) - st.1)).map (fun j =>
+            (replay.drop ((st.1 + j) * replay.length / nr)).take
+              (((st.1 + j) + 1) * replay.length / nr - (st.1 + j) * replay.length / nr))) := by
+  unfold step goReplay
+  rfl
+
+/-- **Инвариант foldl**: `st.1 ≤ nr` и длина flatten равна сумме длин кусков `head`
+    плюс `st.1·|replay|/nr`. -/
+lemma fold_len (head replay : List α) (nf nr : ℕ) (hnr : 0 < nr) :
+    ∀ i ≤ nf,
+      let st := (List.range i).foldl (step head replay nf nr) (0, [])
+      st.1 ≤ nr ∧
+      st.2.flatten.length
+        = (∑ j ∈ Finset.range i, ((head.drop (j * head.length / nf)).take
+              ((j + 1) * head.length / nf - j * head.length / nf)).length)
+          + st.1 * replay.length / nr := by
+  intro i
+  induction i with
+  | zero =>
+    intro _
+    simp
+  | succ i ih =>
+    intro hi
+    obtain ⟨h1, h2⟩ := ih (by omega)
+    have hile : i ≤ nf := by omega
+    have hi_nf : i < nf := by omega
+    set st := (List.range i).foldl (step head replay nf nr) (0, []) with hstdef
+    have hstep : (List.range (i + 1)).foldl (step head replay nf nr) (0, [])
+        = step head replay nf nr st i := by
+      rw [List.range_succ, List.foldl_append]
+      rfl
+    rw [hstep]
+    set want := min nr ((i + 1) * nr / nf) with hwant
+    have hwant_le : want ≤ nr := min_le_left _ _
+    have hlen_i : ((head.drop (i * head.length / nf)).take
+        ((i + 1) * head.length / nf - i * head.length / nf)).length
+        = (i + 1) * head.length / nf - i * head.length / nf := by
+      apply slice_length
+      · exact mono_slice head.length nf (Nat.le_succ i)
+      · have h1' : i + 1 ≤ nf := by omega
+        have hle : (i + 1) * head.length / nf ≤ nf * head.length / nf :=
+          Nat.div_le_div_right (Nat.mul_le_mul_right head.length h1')
+        have heq : nf * head.length / nf = head.length := by
+          rw [mul_comm, Nat.mul_div_cancel _ (by omega : 0 < nf)]
+        omega
+    constructor
+    · rw [step_fst]
+      exact max_le h1 hwant_le
+    · have he : (step head replay nf nr st i).2.flatten.length
+          = (st.2.flatten.length + ((head.drop (i * head.length / nf)).take
+              ((i + 1) * head.length / nf - i * head.length / nf)).length)
+            + (goReplay replay nr want st.1 []).flatten.length := by
+        rw [step_snd]
+        simp only [List.flatten_append, List.length_append, List.flatten_singleton]
+        unfold goReplay
+        simp only [List.nil_append]
+        rw [← hwant]
+      rw [he, Finset.sum_range_succ, step_fst, hlen_i]
+      by_cases hle : st.1 ≤ want
+      · rw [goReplay_flatten_length (replay := replay) hnr hwant_le hle]
+        rw [max_eq_right hle]
+        have hmono : st.1 * replay.length / nr ≤ want * replay.length / nr :=
+          Nat.div_le_div_right (Nat.mul_le_mul_right replay.length hle)
+        rw [h2]
+        omega
+      · have hgt : want ≤ st.1 := by omega
+        have hzero : (goReplay replay nr want st.1 []).flatten.length = 0 := by
+          unfold goReplay
+          rw [List.nil_append, Nat.sub_eq_zero_of_le hgt]
+          simp
+        rw [hzero, max_eq_left hgt]
+        omega
+
+/-- Длины `head` и `tail` в сумме дают длину свежего домена. -/
+lemma head_tail_length (fresh : List α) :
+    (fresh.take (4 * fresh.length / 5)).length + (fresh.drop (4 * fresh.length / 5)).length
+      = fresh.length := by
+  rw [List.length_take, List.length_drop]
+  have h : 4 * fresh.length / 5 ≤ fresh.length := by
+    have h1 : 4 * fresh.length ≤ 5 * fresh.length := by nlinarith
+    have h2 := Nat.div_le_div_right (c := 5) h1
+    have h3 : 5 * fresh.length / 5 = fresh.length := by
+      rw [mul_comm, Nat.mul_div_cancel _ (by norm_num)]
+    omega
+  omega
+
+/-- **Чередование не теряет и не дублирует байты**: при `block ≤ |fresh|` (и `block > 0`)
+    длина результата равна `|fresh| + |replay|`. Значит, `_interleave_replay` — чистая
+    перестановка: ни один байт нового домена и ни один байт повтора не теряется. -/
+lemma interleaveReplay_length (fresh replay : List α) (block : ℕ)
+    (h : block ≤ fresh.length) (hblock : 0 < block) :
+    (interleaveReplay fresh replay block).length = fresh.length + replay.length := by
+  unfold interleaveReplay
+  by_cases hre : replay.isEmpty
+  · simp [hre]
+  · rw [if_neg hre]
+    rw [if_neg (not_lt.2 h)]
+    set k := 4 * fresh.length / 5 with hk
+    set head := fresh.take k with hhead
+    set tail := fresh.drop k with htail
+    have hht : head.length + tail.length = fresh.length := head_tail_length fresh
+    by_cases h5 : fresh.length < 5 * block
+    · rw [if_pos h5]
+      simp only [List.length_append]
+      omega
+    · rw [if_neg h5]
+      set nf := max 1 (head.length / block) with hnf
+      set nr := max 1 (replay.length / block) with hnrdef
+      have hnf1 : 0 < nf := by rw [hnf]; omega
+      have hnr1 : 0 < nr := by rw [hnrdef]; omega
+      set st := (List.range nf).foldl (step head replay nf nr) (0, []) with hstdef
+      obtain ⟨hst1, hst2⟩ := fold_len head replay nf nr hnr1 nf (le_refl nf)
+      have hsum_head : (∑ j ∈ Finset.range nf, ((head.drop (j * head.length / nf)).take
+            ((j + 1) * head.length / nf - j * head.length / nf)).length) = head.length := by
+        have hpts : ∀ j ∈ Finset.range nf, ((head.drop (j * head.length / nf)).take
+            ((j + 1) * head.length / nf - j * head.length / nf)).length
+            = (j + 1) * head.length / nf - j * head.length / nf := by
+          intro j hj
+          simp only [Finset.mem_range] at hj
+          apply slice_length
+          · exact mono_slice head.length nf (Nat.le_succ j)
+          · have h1 : j + 1 ≤ nf := by omega
+            have hle : (j + 1) * head.length / nf ≤ nf * head.length / nf :=
+              Nat.div_le_div_right (Nat.mul_le_mul_right head.length h1)
+            have heq : nf * head.length / nf = head.length := by
+              rw [mul_comm, Nat.mul_div_cancel _ hnf1]
+            omega
+        rw [Finset.sum_congr rfl hpts]
+        have ht := telesc head.length nf 0 nf
+        simp only [Nat.zero_add] at ht
+        have hlast : nf * head.length / nf = head.length := by
+          rw [mul_comm, Nat.mul_div_cancel _ hnf1]
+        rw [hlast] at ht
+        simpa using ht
+      have hrest : (if st.1 < nr then (replay.drop (st.1 * replay.length / nr)).take
+            (replay.length - st.1 * replay.length / nr) else [ ]).length
+          + st.1 * replay.length / nr = replay.length := by
+        by_cases hlt : st.1 < nr
+        · rw [if_pos hlt]
+          have ha : st.1 * replay.length / nr ≤ replay.length := by
+            have hle : st.1 * replay.length / nr ≤ nr * replay.length / nr :=
+              Nat.div_le_div_right (Nat.mul_le_mul_right replay.length hst1)
+            have heq : nr * replay.length / nr = replay.length := by
+              rw [mul_comm, Nat.mul_div_cancel _ hnr1]
+            rw [heq] at hle
+            exact hle
+          have hs := slice_length (L := replay) (a := st.1 * replay.length / nr)
+            (b := replay.length) ha (le_refl _)
+          rw [hs]
+          exact Nat.sub_add_cancel ha
+        · rw [if_neg hlt, List.length_nil, zero_add]
+          have heq : st.1 = nr := le_antisymm hst1 (not_lt.1 hlt)
+          rw [heq, mul_comm, Nat.mul_div_cancel _ hnr1]
+      simp only [List.length_append]
+      rw [hst2, hsum_head, ← hstdef]
+      omega
 
 end Hagi.Data.ReplaySchedule
