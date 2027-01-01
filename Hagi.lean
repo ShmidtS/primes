@@ -426,6 +426,7 @@ import Hagi.Growth.InterpretiveGrowth
 import Hagi.Training.ModelComparison
 import Hagi.Unified.RecursiveClean
 import Hagi.Model.StageSemantics
+import Hagi.Model.StageSemanticsCycle
 import Hagi.Model.CertifiedTransition
 import Hagi.Model.CycleCertificate
 import Hagi.Model.ModernHopfield

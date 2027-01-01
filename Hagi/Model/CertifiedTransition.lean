@@ -1,4 +1,5 @@
 import Hagi.Model.StageSemantics
+import Hagi.Model.StageSemanticsCycle
 import Hagi.Model.CycleCertificate
 import Hagi.System.StepCertificate
 import Hagi.Optimization.LRSchedule

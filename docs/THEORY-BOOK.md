@@ -2640,6 +2640,18 @@ B импортирует A; импорт нового модуля получи�
 `Model/EnergyReasoning/Pseudolikelihood/Mixing` + `Hagi.lean`. `CI: PASS`
 (938 модулей, 10 640 теорем).
 
+**`P2-403` — split `StageSemantics` (1684 → 848 + 860).**
+`Hagi/Model/StageSemantics.lean` (848) — первая половина (входы стадий, `Trajectory`,
+`trajectory_energy_telescope`, `cycle_drop_ge_certificate`, `wTraj*`,
+`trajectory_termination`, `advance_budget_le`/`advance_risk_ge`,
+`trajectory_ledgers_monotone`). Новый **`Hagi/Model/StageSemanticsCycle.lean`** (860) —
+`prepare`, `advance_decompose`, `advance_cycle_certificate`,
+`trajectory_cycle_ledgers`, `growth_pays_budget`, `integral_trajectory_certificate`,
+`budget_stops_growth`, `experts_pays_budget`, `risk_cap_bounds_horizon`,
+`controller_horizon_bound`, `admit_gated_net_gain`. Тот же namespace `Hagi.Model` ⇒ имена
+не менялись; B импортирует A; импорт нового модуля: `Model/CertifiedTransition` +
+`Hagi.lean`. `CI: PASS` (939 модулей, 10 640 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
