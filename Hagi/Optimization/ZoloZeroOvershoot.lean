@@ -39,11 +39,11 @@ import Mathlib.Tactic
   (дополнение до квадрата; при `x₀ = 1` это квинтика Тейлора–2).
 * `zolo_threshold_root_exists` — порог существует и лежит в `(0.36, 0.37)` (IVT).
 * `zolo_threshold_unique_pos` — он **единственный** положительный корень кубика.
-* `zoloIterStep_mem` / `zoloIterStep_dec` — шаг `x ↦ x·p(x)` остаётся в `[0,1]` и не
-  увеличивает `x`;
-* `zoloIter` / `zoloIter_mem` / `zoloIter_antitone` — **промежуточные итерации** (P0.3):
-  при `p ≥ 0` на `[0,1]` вся траектория лежит в `[0,1]` и монотонно убывает — переброса нет ни на
-  одном шаге.
+* `zoloIterStep_mem` — шаг полярной итерации `σ_{k+1} = p(σ_k)`: при `x ∈ [0,1]`, `p(x) ≥ 0`
+  имеем `0 ≤ p(x) ≤ 1`; `zolo_one_ge_self` — рост при Тейлоре-2 (`x₀ = 1`): `x ≤ p(x)`;
+* `zoloIter` / `zoloIter_mem` / `zoloIter_one` — **промежуточные итерации** (P0.3):
+  при `p ≥ 0` на `[0,1]` вся траектория `p^k(x)` лежит в `[0,1]` (переброса выше `1`
+  нет ни на одном шаге), и `p^k(1) = 1`.
 -/
 
 namespace Hagi.Optimization.Zolo
@@ -164,33 +164,38 @@ theorem zoloP_nonneg_of_threshold (x₀ x : ℝ) (h₀ : 0 < x₀)
   unfold zoloP
   exact mul_nonneg hx hq
 
-/-- **Шаг итерации остаётся в `[0,1]`**: если `x ∈ [0,1]` и `p(x) ≥ 0`, то
-    `0 ≤ x·p(x) ≤ 1` (`p ≤ 1` — `zolo_le_one`, безусловно). Шаг `σ_{k+1} = σ_k·p(σ_k)`. -/
+/-- **Шаг итерации остаётся в `[0,1]`**: при `x ∈ [0,1]` и `p(x) ≥ 0`
+    имеем `0 ≤ p(x) ≤ 1` (`p ≤ 1` — `zolo_le_one`, безусловно).
+    Истинный шаг полярной итерации: `σ_{k+1} = p(σ_k)`. -/
 theorem zoloIterStep_mem (x₀ x : ℝ) (h₀ : 0 < x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
     (hnn : 0 ≤ zoloP x₀ x) :
-    0 ≤ x * zoloP x₀ x ∧ x * zoloP x₀ x ≤ 1 := by
-  have hle := zolo_le_one x₀ x h₀ hx0 hx1
-  constructor
-  · exact mul_nonneg hx0 hnn
-  · calc x * zoloP x₀ x ≤ x * 1 := by
-          exact mul_le_mul_of_nonneg_left hle hx0
-      _ = x := mul_one x
-      _ ≤ 1 := hx1
+    0 ≤ zoloP x₀ x ∧ zoloP x₀ x ≤ 1 :=
+  ⟨hnn, zolo_le_one x₀ x h₀ hx0 hx1⟩
 
-/-- **Шаг итерации не увеличивает `x`**: `x·p(x) ≤ x` при `x ∈ [0,1]` (из `p ≤ 1`). -/
-theorem zoloIterStep_dec (x₀ x : ℝ) (h₀ : 0 < x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    x * zoloP x₀ x ≤ x := by
-  have hle := zolo_le_one x₀ x h₀ hx0 hx1
-  calc x * zoloP x₀ x ≤ x * 1 := mul_le_mul_of_nonneg_left hle hx0
-    _ = x := mul_one x
+/-- **Рост (Тейлор-2, `x₀ = 1`)**: на `[0,1]` имеем `x ≤ p(x)` — факторизация
+    `p(x) − x = (x/8)(3x² − 7)(x² − 1) ≥ 0`; итерация `x ↦ p(x)` монотонно растёт к `1`. -/
+theorem zolo_one_ge_self (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    x ≤ zoloP 1 x := by
+  have hdiff : zoloP 1 x - x = (x * (3 * x ^ 2 - 7) * (x ^ 2 - 1)) / 8 := by
+    unfold zoloP
+    rw [zolo_taylor2.1, zolo_taylor2.2.1, zolo_taylor2.2.2]
+    ring
+  have h1 : 3 * x ^ 2 - 7 ≤ 0 := by nlinarith [sq_nonneg x]
+  have h2 : x ^ 2 - 1 ≤ 0 := by nlinarith
+  have h3 : x * (3 * x ^ 2 - 7) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hx0 h1
+  have hprod : 0 ≤ x * (3 * x ^ 2 - 7) * (x ^ 2 - 1) :=
+    mul_nonneg_of_nonpos_of_nonpos h3 h2
+  have h4 : 0 ≤ (x * (3 * x ^ 2 - 7) * (x ^ 2 - 1)) / 8 :=
+    div_nonneg hprod (by norm_num)
+  linarith
 
-
-/-- Итерация семейства: `zoloIter x₀ k x = f^k(x)`, `f(y) = y·p(y)`. -/
+/-- Итерация семейства: `zoloIter x₀ k x = p^k(x)`, где шаг — `y ↦ p(y)`. -/
 noncomputable def zoloIter (x₀ : ℝ) : ℕ → ℝ → ℝ
   | 0, x => x
-  | k + 1, x => zoloIter x₀ k x * zoloP x₀ (zoloIter x₀ k x)
+  | k + 1, x => zoloP x₀ (zoloIter x₀ k x)
 
-/-- **Итерация остаётся в `[0,1]`** (при `p ≥ 0` на `[0,1]`): по индукции. -/
+/-- **Итерация остаётся в `[0,1]`** (при `p ≥ 0` на `[0,1]`):
+    переброса выше `1` нет ни на одном шаге. -/
 theorem zoloIter_mem (x₀ : ℝ) (h₀ : 0 < x₀)
     (hnn : ∀ y, 0 ≤ y → y ≤ 1 → 0 ≤ zoloP x₀ y) :
     ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ 1 →
@@ -203,20 +208,14 @@ theorem zoloIter_mem (x₀ : ℝ) (h₀ : 0 < x₀)
     have h := ih x hx0 hx1
     exact zoloIterStep_mem x₀ (zoloIter x₀ k x) h₀ h.1 h.2 (hnn _ h.1 h.2)
 
-/-- **Итерация монотонно убывает**: `zoloIter k+1 x ≤ zoloIter k x` (`p ≤ 1` безусловно). -/
-theorem zoloIter_antitone (x₀ : ℝ) (h₀ : 0 < x₀)
-    (hnn : ∀ y, 0 ≤ y → y ≤ 1 → 0 ≤ zoloP x₀ y) :
-    ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ 1 →
-      zoloIter x₀ (k + 1) x ≤ zoloIter x₀ k x := by
+/-- **Неподвижная точка `x = 1`**: итерация, стартовавшая в `1`, остаётся в `1`. -/
+theorem zoloIter_one (x₀ : ℝ) (h₀ : 0 < x₀) :
+    ∀ k : ℕ, zoloIter x₀ k 1 = 1 := by
   intro k
   induction k with
-  | zero =>
-    intro x hx0 hx1
-    exact zoloIterStep_dec x₀ x h₀ hx0 hx1
+  | zero => rfl
   | succ k ih =>
-    intro x hx0 hx1
-    have hm := zoloIter_mem x₀ h₀ hnn (k + 1) x hx0 hx1
-    exact zoloIterStep_dec x₀ (zoloIter x₀ (k + 1) x) h₀ hm.1 hm.2
+    simp [zoloIter, ih, zolo_eval_one x₀ h₀]
 
 /-- **Порог `x₀*` существует**: кубик `16t³ + 7t² − 2t − 1` имеет корень в `(0.36, 0.37)` (IVT). -/
 theorem zolo_threshold_root_exists :

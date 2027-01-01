@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Core
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.LocalField
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.Mixing
+import Hagi.Model.EnergyReasoning.Pseudolikelihood.MixingGraphRound
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.CRAM
 
 
