@@ -199,6 +199,7 @@ import Hagi.External.Flywheel.NegDiagRank
 import Hagi.External.Flywheel.MatrixNormRelations
 import Hagi.External.Flywheel.SpectralNormGap
 import Hagi.External.Flywheel.CoherenceCharacterization
+import Hagi.External.Flywheel.CoherenceKronecker
 import Hagi.External.Flywheel.MDLRank
 import Hagi.Core.RootContrast
 import Hagi.Dynamics.EndpointContraction

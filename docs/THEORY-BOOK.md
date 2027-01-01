@@ -2888,6 +2888,14 @@ namespace тот же). Транзитивная зависимость: `Mixing
 получил импорт. Модулей 946 → 947, теорем 10 702 (без изменений). `CI: PASS`
 (REACHLINT 971, DOCSSTATS 947/10702/3137).
 
+**`P2-422` — сплит god-файла `CoherenceCharacterization` (1978 → 1387 + ~590).**
+`Hagi/External/Flywheel/CoherenceCharacterization.lean` разрезан после `end IncoherentCase`:
+секции `KroneckerCoherence` и `SolutionDistance` — в новый
+**`Hagi/External/Flywheel/CoherenceKronecker.lean`** (импортирует родителя; namespace тот же
+`Hagi.External.Flywheel` / `Matrix.Coherence`; в `Hagi.lean` добавлен импорт). Два английских
+`--`-комментария в перенесённом коде переведены на русский (`DOCLANG: PASS`). Модулей
+947 → 948, теорем 10 702 (без изменений). `CI: PASS` (REACHLINT 972, DOCSSTATS 948/10702/3137).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
