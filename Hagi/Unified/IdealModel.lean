@@ -173,4 +173,39 @@ theorem no_pareto_noncompact :
   simp
 
 
+
+
+/-- **Невыпуклый («зубчатый») класс из трёх точек.** Оси: `A = (0, 2, 0)`, `B = (2, 0, 0)`,
+    `P = (1, 1.6, 0)`; `P` лежит НАД хордой `AB` по сумме осей (`2.6 > 2`). -/
+noncomputable def dentAxes : Axes (Fin 3) :=
+  { obj := fun i => if i.val = 0 then (0 : ℝ) else if i.val = 1 then 2 else 1
+    risk := fun i => if i.val = 0 then (2 : ℝ) else if i.val = 1 then 0 else 16 / 10
+    bytes := fun _ => (0 : ℝ) }
+
+/-- **`P` — Парето-точка**: ни `A`, ни `B` не доминируют `P` (у каждого одна ось хуже). -/
+theorem dent_pareto : Pareto dentAxes 2 := by
+  intro Q hdom
+  rcases hdom with ⟨h1, h2, h3, hlt⟩
+  fin_cases Q
+  · norm_num [dentAxes] at h2
+  · norm_num [dentAxes] at h1
+  · norm_num [dentAxes] at hlt
+
+/-- **Но `P` не минимизирует НИ ОДНУ положительно-взвешенную сумму осей** (неподдерживаемая
+    Парето-точка): для любых `w > 0` либо `A`, либо `B` строго меньше по взвешенной сумме
+    (`2w₂ < w₁+1.6w₂` при `w₁ ≤ 0.4w₂`, иначе `2w₁ < w₁+1.6w₂`). Следствие: скаляризация
+    (минимум взвешенной суммы, как в `exists_pareto_finite`) находит Парето-точки, но НЕ все -
+    в невыпуклом классе есть не поддерживаемые ею. -/
+theorem dent_weighted_not_min (w1 w2 w3 : ℝ) (h1 : 0 < w1) (_h2 : 0 < w2) (_h3 : 0 < w3) :
+    ∃ Q : Fin 3,
+      w1 * dentAxes.obj Q + w2 * dentAxes.risk Q + w3 * dentAxes.bytes Q
+        < w1 * dentAxes.obj 2 + w2 * dentAxes.risk 2 + w3 * dentAxes.bytes 2 := by
+  by_cases hc : w1 ≤ 0.4 * w2
+  · refine ⟨1, ?_⟩
+    simp [dentAxes]
+    nlinarith [h1, _h2]
+  · refine ⟨0, ?_⟩
+    simp [dentAxes]
+    nlinarith [h1, _h2]
+
 end Hagi.Unified.IdealModel
