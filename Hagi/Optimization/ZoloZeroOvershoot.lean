@@ -606,5 +606,57 @@ theorem zolo_one_error_contract (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hsmal
     nlinarith [e0, hsmall, sq_nonneg (1 - x)]
   linarith
 
+/-- **Ложная неподвижная точка** при `x₀ < 1`: `s = √((4x₀³+3x₀²)/(2x₀+1))` — `p(s) = s`
+    (обобщение `zolo_half_fixed` на произвольный `x₀`). -/
+theorem zolo_spurious_fixed (x₀ : ℝ) (h₀ : 0 < x₀) :
+    zoloP x₀ (Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)))
+      = Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) := by
+  set s := Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1))
+  have hq : 0 ≤ (4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1) := by positivity
+  have hs2 : s ^ 2 = (4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1) := Real.sq_sqrt hq
+  have hbr : 4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * s ^ 2 = 0 := by
+    rw [hs2]
+    have h1 : 0 < 2 * x₀ + 1 := by linarith
+    field_simp
+    ring
+  have hfac := zoloP_sub_self_form x₀ s h₀
+  have hzero : (1 - s) * s * (s + 1)
+      * (4 * x₀ ^ 3 + 3 * x₀ ^ 2 - (2 * x₀ + 1) * s ^ 2)
+      / (2 * x₀ ^ 3 * (x₀ + 1) ^ 2) = 0 := by
+    rw [hbr]; ring
+  linarith [hfac, hzero]
+
+/-- Если `x₀ < 1` и `4x₀³+3x₀² < 2x₀+1`, то ложная точка лежит в `(0,1)`. -/
+theorem zolo_spurious_mem (x₀ : ℝ) (h₀ : 0 < x₀) (h : 4 * x₀ ^ 3 + 3 * x₀ ^ 2 < 2 * x₀ + 1) :
+    0 < Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) ∧
+    Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) < 1 := by
+  have hq : 0 < (4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1) := by
+    apply div_pos _ (by linarith)
+    nlinarith [sq_pos_of_pos h₀]
+  refine ⟨Real.sqrt_pos.mpr hq, ?_⟩
+  rw [Real.sqrt_lt' one_pos]
+  have hden : 0 < 2 * x₀ + 1 := by linarith
+  rw [div_lt_iff₀ hden]
+  linarith
+
+/-- **Стагнация**: из ложной точки итерация `p^k` не выходит. -/
+theorem zoloIter_spurious_fixed (x₀ : ℝ) (h₀ : 0 < x₀) (k : ℕ) :
+    zoloIter x₀ k (Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)))
+      = Real.sqrt ((4 * x₀ ^ 3 + 3 * x₀ ^ 2) / (2 * x₀ + 1)) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change zoloP x₀ (zoloIter x₀ k _) = _
+    rw [ih]
+    exact zolo_spurious_fixed x₀ h₀
+
+/-- Кодовые значения `ZOLO_X0 = (19/50, 21/50, 3/5)` из `HAGI_v2/hagi/base/trunk_ops.py:307`
+    все `< 1` и удовлетворяют условию ложной точки — притягивают внутрь `(0,1)`. -/
+theorem zolo_code_x0_spurious :
+    (4 * (19 / 50 : ℝ) ^ 3 + 3 * (19 / 50) ^ 2 < 2 * (19 / 50) + 1) ∧
+    (4 * (21 / 50 : ℝ) ^ 3 + 3 * (21 / 50) ^ 2 < 2 * (21 / 50) + 1) ∧
+    (4 * (3 / 5 : ℝ) ^ 3 + 3 * (3 / 5) ^ 2 < 2 * (3 / 5) + 1) := by
+  norm_num
+
 end Hagi.Optimization.Zolo
 
