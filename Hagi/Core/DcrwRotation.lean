@@ -345,4 +345,37 @@ theorem seam_readout_invisible (φ : ℝ) (hφ : φ = 1 / 2 ∨ φ = 5) (z : ℝ
   · rw [(seam_five).1, (seam_five).2]
     exact ⟨by rw [rotUnits_zero], abs_reSq_rotUnits_one (-1) (Or.inr rfl) z⟩
 
+
+/-! ### Коллапс чтения на C₄-орбите: знак — только `Z₂`, модуль — `C₄` (один класс)
+
+Из Теста 2 (фиксированная частота `ω = π/2`): знаковое чтение `Re(z²)` различает
+на орбите `z, iz, −z, −iz` только чётность (`m mod 2`, коллапс `Z₂`), а модуль
+`|Re(z²)|` — вообще ничего (коллапс `C₄ → 1`, потолок ~1/4 по классам).
+-/
+
+/-- **Знаковое чтение `Re(z²)` на C₄-орбите меняет знак по чётности**:
+    `Re((i^m z)²) = (−1)^m · Re(z²)`. -/
+theorem reSq_quarterRt_iter_sign (m : ℕ) (z : ℝ × ℝ) :
+    reSqPair (quarterRt^[m] z) = ((-1 : ℝ) ^ m) * reSqPair z := by
+  induction m with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', reSq_quarterRt_neg, ih, pow_succ]
+    ring
+
+/-- **Модульное чтение `|Re(z²)|` коллапсирует C₄-орбиту в один класс**: любая
+    функция `h` от этого чтения C₄-инвариантна — различить 4 орбитальных класса
+    одним `|Re(z²)|` невозможно (коллапс `C₄ → 1`). -/
+theorem c4_collapse_readout (h : ℝ → Bool) (z : ℝ × ℝ) :
+    ∀ m : ℕ, h |reSqPair (quarterRt^[m] z)| = h |reSqPair z| := by
+  intro m
+  rw [abs_reSq_quarterRt_iter]
+
+/-- В точке коллапса `ω = π/2` знаковое и модульное чтение совпадают с исходным
+    по модулю знака: `|reSq|` исходно, `reSq` — с множителем `(−1)^m`. -/
+theorem c4_orbit_readout_summary (m : ℕ) (z : ℝ × ℝ) :
+    |reSqPair (quarterRt^[m] z)| = |reSqPair z| ∧
+      reSqPair (quarterRt^[m] z) = ((-1 : ℝ) ^ m) * reSqPair z :=
+  ⟨abs_reSq_quarterRt_iter m z, reSq_quarterRt_iter_sign m z⟩
+
 end Hagi.Core
