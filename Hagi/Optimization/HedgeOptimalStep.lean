@@ -1,5 +1,6 @@
 import Mathlib.Tactic
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 
 /-!
 # HedgeOptimalStep: оптимальный шаг Hedge и закон его масштабирования

@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 import Hagi.Ensemble.UniformCert
 
 namespace Hagi.Growth

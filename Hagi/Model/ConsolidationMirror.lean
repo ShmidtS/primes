@@ -1,4 +1,5 @@
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 open Hagi.Optimization
 
 namespace Hagi.Model

@@ -1,5 +1,6 @@
 import Hagi.Math.Info.InfoCore
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Hagi.Step.LiveDeltaSafe
 

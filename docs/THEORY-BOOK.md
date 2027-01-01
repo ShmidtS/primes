@@ -2459,6 +2459,22 @@ LayerLint: импорт равного слоя запрещён только м
 folder`), внутри одной папки — DAG допустим (SphericalSimplex → Math.Info.InfoCore уже так).
 `CI: PASS` (928 модулей, 10602 теоремы, 3111 defs, LayerLint/ReachLint/NsLint ✓).
 
+**`P2-388` — split god-file `MirrorHedge` (2058 → 1029 + 1052).**
+`Hagi/Optimization/MirrorHedge.lean` = блоки `MirrorHedgeCore` (canon: `mirrorStep*`,
+`mirror_descent_*`, `hedge_free_energy_step`, `gibbs_from_mirror`), `MirrorHedgeRegret`
+(`mirrorIterate*`, `mirror_step_regret`, `mirror_regret`, `mirror_step_semigroup`,
+`mirror_energy_decrease`…) и `MirrorHedgeEnergy` (NERNST-предел). Новый
+**`Hagi/Optimization/MirrorHedgeWealth.lean`** — блоки `MirrorHedgeWealth`, маршрутизация
+экспоненциальными весами (`Hagi.Autonomy`: `hedge_step`, `hedge_telescope`,
+`router_regret_bound`), `MirrorHedgeSurvivor` (`ewWeight`/`ewPot`/`ewNorm`,
+`hsurv_derived`, `ewNorm_survivor_lower`) и `Hagi.Optimization.InfoPreservation`. Тот же
+namespace (`Hagi.Optimization` / `Hagi.Autonomy` — как в исходнике) → имена не менялись, 5
+импортёров (`Thermostat`, `SoftRouterMix`, `ConsolidationMirror`, `SoftmaxCEMargin`,
+`HedgeOptimalStep`) получили `import Hagi.Optimization.MirrorHedgeWealth` + `Hagi.lean`.
+**Уточнение правила**: `LayerLint` запрещает импорт равного слоя только между РАЗНЫМИ папками
+(`tl == my and tfolder != folder`) — внутри одной папки DAG допустим, поэтому split внутри
+`Hagi/Optimization` легален. `CI: PASS` (929 модулей, 10602 теоремы, 3111 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

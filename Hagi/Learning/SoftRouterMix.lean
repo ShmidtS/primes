@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Core.Concat
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 import Mathlib.Tactic
 import Hagi.Learning.HRCN
 

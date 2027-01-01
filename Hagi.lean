@@ -566,6 +566,7 @@ import Hagi.Probability.MirrorHedgeMWU
 import Hagi.Probability.BayesMixture
 import Hagi.Probability.BlockDependence
 import Hagi.Optimization.MirrorHedge
+import Hagi.Optimization.MirrorHedgeWealth
 import Hagi.Ensemble.UniformCert
 import Hagi.Model.ConsolidationMirror
 import Hagi.Optimization.Momentum
