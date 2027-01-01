@@ -175,4 +175,94 @@ theorem diagShift_rot_isometry (θ : Fin d → ℝ) (σ : Equiv.Perm (Fin d))
   rw [Finset.sum_congr rfl (fun i _ => by simpa [pow_two] using hterm i)]
   exact Equiv.sum_comp σ (fun i => (x i).1 * (x i).1 + (x i).2 * (x i).2)
 
+
+/-! ### Негрупповой кламп фазы (Desmos `median(0, 1, x)`)
+
+Ограничение фазы `θ = median(0, 1, ·)` — тот самый негрупповой скаляр, без которого
+групповая фаза (`U(1)`, `F₂`, `SU(2)`) не различает `"()"` и `")("`
+(`DyckProductDecomposition.same_depth_diff_minPrefix`): у клампа есть порядок
+(монотонность) и насыщение (необратимость) — свойств группы у него нет.
+-/
+
+/-- Кламп `median(0, 1, x) = max 0 (min 1 x)` — ограничение фазы в `[0, 1]`. -/
+def clamp01 (x : ℝ) : ℝ := max 0 (min 1 x)
+
+/-- Кламп лежит в `[0, 1]`. -/
+theorem clamp01_mem (x : ℝ) : 0 ≤ clamp01 x ∧ clamp01 x ≤ 1 := by
+  constructor
+  · exact le_max_left _ _
+  · exact max_le (by norm_num) (min_le_left _ _)
+
+/-- Кламп идемпотентен. -/
+theorem clamp01_idem (x : ℝ) : clamp01 (clamp01 x) = clamp01 x := by
+  have h0 : 0 ≤ clamp01 x := (clamp01_mem x).1
+  have h1 : clamp01 x ≤ 1 := (clamp01_mem x).2
+  have h2 : (min 1 (clamp01 x) : ℝ) = clamp01 x := min_eq_right h1
+  show max 0 (min 1 (clamp01 x)) = clamp01 x
+  rw [h2]
+  exact max_eq_right h0
+
+/-- Кламп — проекция на `[0, 1]`: неподвижные точки — ровно отрезок `[0, 1]`. -/
+theorem clamp01_eq_self_iff (x : ℝ) : clamp01 x = x ↔ 0 ≤ x ∧ x ≤ 1 := by
+  constructor
+  · intro h
+    rw [← h]
+    exact clamp01_mem x
+  · intro h
+    show max 0 (min 1 x) = x
+    rw [min_eq_right h.2, max_eq_right h.1]
+
+/-- Кламп монотонен (порядок — свойство, которого у групповой фазы нет). -/
+theorem clamp01_mono : Monotone clamp01 := by
+  intro a b hab
+  exact max_le_max (le_refl 0) (min_le_min (le_refl 1) hab)
+
+/-- Кламп = 0 ровно на неположительных. -/
+theorem clamp01_eq_zero_iff (x : ℝ) : clamp01 x = 0 ↔ x ≤ 0 := by
+  constructor
+  · intro h
+    have hle : clamp01 x ≤ 0 := le_of_eq h
+    have hmin : min 1 x ≤ 0 := (max_le_iff.mp hle).2
+    rcases le_total x 1 with hx | hx
+    · rwa [min_eq_right hx] at hmin
+    · rw [min_eq_left hx] at hmin
+      norm_num at hmin
+  · intro h
+    have h2 : (min 1 x : ℝ) = x := min_eq_right (le_trans h (by norm_num))
+    show max 0 (min 1 x) = 0
+    rw [h2]
+    exact max_eq_left h
+
+/-- Кламп = 1 ровно на `[1, ∞)`. -/
+theorem clamp01_eq_one_iff (x : ℝ) : clamp01 x = 1 ↔ 1 ≤ x := by
+  constructor
+  · intro h
+    have hge : (1 : ℝ) ≤ clamp01 x := le_of_eq h.symm
+    have hmin : (1 : ℝ) ≤ min 1 x := by
+      rcases le_max_iff.mp hge with h0 | h1
+      · norm_num at h0
+      · exact h1
+    exact le_trans hmin (min_le_right _ _)
+  · intro h
+    show max 0 (min 1 x) = 1
+    rw [min_eq_left h]
+    exact max_eq_right (by norm_num)
+
+/-- Кламп не инъективен (насыщение: `0` и `−1` клампятся в один `0`). -/
+theorem clamp01_not_injective : ¬ Function.Injective clamp01 := by
+  intro hinj
+  have h : clamp01 0 = clamp01 (-1) := by
+    rw [(clamp01_eq_zero_iff 0).mpr (by norm_num : (0:ℝ) ≤ 0),
+      (clamp01_eq_zero_iff (-1)).mpr (by norm_num : (-1:ℝ) ≤ 0)]
+  have := hinj h
+  norm_num at this
+
+/-- Кламп не аддитивен (не гомоморфизм: `clamp 0.6 + clamp 0.6 = 1.2 ≠ 1 = clamp 1.2`). -/
+theorem clamp01_not_additive : clamp01 ((3/5 : ℝ) + 3/5) ≠ clamp01 (3/5) + clamp01 (3/5) := by
+  have h1 : clamp01 (3/5) = 3/5 := (clamp01_eq_self_iff (3/5)).mpr ⟨by norm_num, by norm_num⟩
+  rw [h1]
+  have h2 : clamp01 ((3/5 : ℝ) + 3/5) = 1 := (clamp01_eq_one_iff _).mpr (by norm_num)
+  rw [h2]
+  norm_num
+
 end Hagi.Core
