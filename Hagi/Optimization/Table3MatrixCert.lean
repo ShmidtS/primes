@@ -1154,5 +1154,97 @@ theorem deP2_block_grows_at_121 :
   norm_num
 
 end RepeatedApplication
+section Taylor2Gram
+
+variable {d : ℕ}
+
+
+/-- Операторное тождество шага Тейлора–2: `A·T·A = polyOp gramCoeff T 6`, где
+`A = polyOp (quad 15/8 (−5/4) 3/8) T 3`. -/
+theorem quad_step_op (T : Module.End ℝ (EuclideanSpace ℝ (Fin d))) (hT : T.IsSymmetric) :
+    polyOp (quad (15 / 8) (-(5 / 4)) (3 / 8)) T 3 * T
+      * polyOp (quad (15 / 8) (-(5 / 4)) (3 / 8)) T 3
+      = polyOp gramCoeff T 6 := by
+  classical
+  set A := polyOp (quad (15 / 8) (-(5 / 4)) (3 / 8)) T 3 with hA
+  have hscalar : ∀ x : ℝ, polyVal (quad (15 / 8) (-(5 / 4)) (3 / 8)) 3 x * x *
+      polyVal (quad (15 / 8) (-(5 / 4)) (3 / 8)) 3 x = polyVal gramCoeff 6 x := by
+    intro x
+    rw [polyVal_quad, polyVal_gramCoeff]
+    unfold Hagi.Optimization.Zolo.gramMap
+    ring
+  have hbi : ∀ i : Fin d,
+      (A * T * A) (hT.eigenvectorBasis finrank_euclideanSpace_fin i)
+        = polyOp gramCoeff T 6 (hT.eigenvectorBasis finrank_euclideanSpace_fin i) := by
+    intro i
+    have hev := hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i
+    have hAi : A (hT.eigenvectorBasis finrank_euclideanSpace_fin i) =
+        polyVal (quad (15 / 8) (-(5 / 4)) (3 / 8)) 3
+          (hT.eigenvalues finrank_euclideanSpace_fin i) •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i :=
+      polyOp_apply_eigenvector T _ 3 _ _ hev
+    change A (T (A (hT.eigenvectorBasis finrank_euclideanSpace_fin i))) = _
+    rw [hAi]
+    rw [map_smul, hev, smul_smul]
+    rw [polyOp_apply_eigenvector T gramCoeff 6 _ _ hev]
+    rw [map_smul, hAi, smul_smul]
+    congr 1
+    exact hscalar _
+  refine LinearMap.ext fun v => ?_
+  have hv : v = ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ •
+      hT.eigenvectorBasis finrank_euclideanSpace_fin i :=
+    ((hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v).symm
+  conv_lhs => rw [hv]
+  conv_rhs => rw [hv]
+  rw [map_sum, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, map_smul, hbi i]
+
+
+/-- Матричная итерация Тейлора–2: `X_{k+1} = polyMat (quad 15/8 (−5/4) 3/8) (X_k X_kᵀ) 3 · X_k`. -/
+noncomputable def taylor2MatIter {d : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin d)]
+    (X : Matrix (Fin d) n ℝ) : ℕ → Matrix (Fin d) n ℝ
+  | 0 => X
+  | k + 1 => polyMat (quad (15 / 8) (-(5 / 4)) (3 / 8))
+      (taylor2MatIter X k * (taylor2MatIter X k)ᵀ) 3 * taylor2MatIter X k
+
+/-- Левый грам матричной итерации равен грамовой итерации оператора. -/
+theorem toEuclideanLin_gram_iter {d : ℕ} {n : Type} [Fintype n] [DecidableEq (Fin d)]
+    (X : Matrix (Fin d) n ℝ) (k : ℕ) :
+    Matrix.toEuclideanLin (taylor2MatIter X k * (taylor2MatIter X k)ᵀ)
+      = gramIter (Matrix.toEuclideanLin (X * Xᵀ)) k := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    set Xk := taylor2MatIter X k with hXk
+    set Mk := Xk * Xkᵀ with hMk
+    set A := polyMat (quad (15 / 8) (-(5 / 4)) (3 / 8)) Mk 3 with hA
+    have hMkT : Mkᵀ = Mk := by
+      rw [hMk]; simp [Matrix.transpose_mul]
+    have hAT : Aᵀ = A := by
+      rw [hA, polyMat_quad_eq]
+      simp [Matrix.transpose_add, Matrix.transpose_smul, Matrix.transpose_mul, hMkT]
+    have hstep : taylor2MatIter X (k + 1) = A * Xk := rfl
+    have hgram : taylor2MatIter X (k + 1) * (taylor2MatIter X (k + 1))ᵀ = A * Mk * Aᵀ := by
+      rw [hstep]
+      simp [Matrix.transpose_mul, Matrix.mul_assoc, hMk]
+    have hmul : Matrix.toEuclideanLin (A * Mk * A) =
+        Matrix.toEuclideanLin A * Matrix.toEuclideanLin Mk * Matrix.toEuclideanLin A := by
+      simp [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same, Module.End.mul_eq_comp]
+    have hgi : gramIter (Matrix.toEuclideanLin (X * Xᵀ)) (k + 1)
+        = polyOp gramCoeff (Matrix.toEuclideanLin Mk) 6 := by
+      show polyOp gramCoeff (gramIter (Matrix.toEuclideanLin (X * Xᵀ)) k) 6 = _
+      rw [← ih]
+    have hTA : Matrix.toEuclideanLin A =
+        polyOp (quad (15 / 8) (-(5 / 4)) (3 / 8)) (Matrix.toEuclideanLin Mk) 3 := by
+      rw [hA, toEuclideanLin_polyMat]
+    have hTsym : (Matrix.toEuclideanLin Mk).IsSymmetric :=
+      Matrix.isSymmetric_toEuclideanLin_iff.mpr (by
+        rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial Mk]
+        exact hMkT)
+    rw [hgram, hAT, hmul, hgi, hTA]
+    exact quad_step_op (Matrix.toEuclideanLin Mk) hTsym
+
+end Taylor2Gram
 
 end Table3MatrixCert
