@@ -438,6 +438,86 @@ theorem taylor2Iter_error (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
         rw [mul_pow, mul_pow, ← pow_mul]
         ring_nf
 
+/-- Разложение итерации: `T_k v = Σ_i p^k(λ_i)·⟪b_i, v⟫·b_i`. -/
+theorem taylor2Iter_decomp (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (k : ℕ) (v : EuclideanSpace ℝ (Fin m)) :
+    taylor2Iter T k v =
+      ∑ i, (Hagi.Optimization.Zolo.zoloIter 1 k (hT.eigenvalues finrank_euclideanSpace_fin i) *
+        ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) •
+          hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  classical
+  have hv : v = ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ •
+      hT.eigenvectorBasis finrank_euclideanSpace_fin i :=
+    ((hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v).symm
+  conv_lhs => rw [hv]
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_smul, taylor2Iter_eigen T hT k i, smul_smul, mul_comm]
+
+/-- При положительном `λ_i ≤ 1`: `T_k b_i → b_i`. -/
+theorem taylor2Iter_eigen_tendsto (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) (i : Fin m)
+    (hlam0 : 0 < hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam1 : hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1) :
+    Filter.Tendsto (fun k => taylor2Iter T k (hT.eigenvectorBasis finrank_euclideanSpace_fin i))
+      Filter.atTop (nhds (hT.eigenvectorBasis finrank_euclideanSpace_fin i)) := by
+  have h := Hagi.Optimization.Zolo.zolo_one_tendsto
+    (hT.eigenvalues finrank_euclideanSpace_fin i) hlam0 hlam1
+  have h2 := h.smul_const (hT.eigenvectorBasis finrank_euclideanSpace_fin i)
+  simpa [one_smul, taylor2Iter_eigen T hT] using h2
+
+/-- `zoloIter 1 k 0 = 0`. -/
+theorem zoloIter_one_zero (k : ℕ) : Hagi.Optimization.Zolo.zoloIter 1 k 0 = 0 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    show Hagi.Optimization.Zolo.zoloP 1 (Hagi.Optimization.Zolo.zoloIter 1 k 0) = 0
+    rw [ih]
+    simp [Hagi.Optimization.Zolo.zoloP]
+
+/-- **Сходимость итерации**: для PSD `T` со спектром в `[0,1]` и `v`, ортогонального нулевому
+    собственному подпространству, `T_k v → v` (проекция на положительное спектральное
+    подпространство). -/
+theorem taylor2Iter_tendsto (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric)
+    (hlam0 : ∀ i, 0 ≤ hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam1 : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1)
+    (v : EuclideanSpace ℝ (Fin m))
+    (hv : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i = 0 →
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ = 0) :
+    Filter.Tendsto (fun k => taylor2Iter T k v) Filter.atTop (nhds v) := by
+  classical
+  set lam : Fin m → ℝ := fun i => hT.eigenvalues finrank_euclideanSpace_fin i with hlam_def
+  set b : Fin m → EuclideanSpace ℝ (Fin m) :=
+    fun i => hT.eigenvectorBasis finrank_euclideanSpace_fin i with hb_def
+  have hterm : ∀ i, Filter.Tendsto
+      (fun k => Hagi.Optimization.Zolo.zoloIter 1 k (lam i) * ⟪b i, v⟫_ℝ)
+      Filter.atTop (nhds ⟪b i, v⟫_ℝ) := by
+    intro i
+    by_cases hzero : lam i = 0
+    · have hconst : (fun k => Hagi.Optimization.Zolo.zoloIter 1 k (lam i) * ⟪b i, v⟫_ℝ)
+          = fun _ => (0 : ℝ) := by
+        funext k
+        rw [hzero, zoloIter_one_zero k, zero_mul]
+      rw [hconst, hv i hzero]
+      exact tendsto_const_nhds
+    · have hpos : 0 < lam i := lt_of_le_of_ne (hlam0 i) (Ne.symm hzero)
+      have h := Hagi.Optimization.Zolo.zolo_one_tendsto (lam i) hpos (hlam1 i)
+      simpa using h.mul_const ⟪b i, v⟫_ℝ
+  have hsum : Filter.Tendsto
+      (fun k => ∑ i, (Hagi.Optimization.Zolo.zoloIter 1 k (lam i) * ⟪b i, v⟫_ℝ) • b i)
+      Filter.atTop (nhds (∑ i, ⟪b i, v⟫_ℝ • b i)) := by
+    refine tendsto_finsetSum _ fun i _ => ?_
+    exact (hterm i).smul_const (b i)
+  have hrew : (fun k => taylor2Iter T k v)
+      = fun k => ∑ i, (Hagi.Optimization.Zolo.zoloIter 1 k (lam i) * ⟪b i, v⟫_ℝ) • b i := by
+    funext k
+    exact taylor2Iter_decomp T hT k v
+  rw [hrew]
+  have hlim : ∑ i, ⟪b i, v⟫_ℝ • b i = v :=
+    (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_repr' v
+  rwa [hlim] at hsum
+
 end Taylor2
 
 end Hagi.Optimization.PolyOpSpectral
