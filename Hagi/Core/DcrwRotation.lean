@@ -115,6 +115,46 @@ theorem reSq_rotPair_pi_quarter (z : ℝ × ℝ) :
   rw [h, Real.cos_pi_div_two, Real.sin_pi_div_two]
   ring
 
+
+/-- Композиция поворотов: `rotPair (θ+φ) = rotPair θ ∘ rotPair φ`. -/
+theorem rotPair_add (θ φ : ℝ) (z : ℝ × ℝ) :
+    rotPair (θ + φ) z = rotPair θ (rotPair φ z) := by
+  simp only [rotPair, Real.cos_add, Real.sin_add]
+  ext <;> ring
+
+/-- Поворот коммутирует с четверть-поворотом. -/
+theorem rotPair_quarterRt_comm (θ : ℝ) (z : ℝ × ℝ) :
+    rotPair θ (quarterRt z) = quarterRt (rotPair θ z) := by
+  simp only [rotPair, quarterRt]
+  ext <;> ring
+
+/-- Поворот на `θ + π/2` — это четверть-поворот после поворота на `θ`. -/
+theorem rotPair_add_pi_half (θ : ℝ) (z : ℝ × ℝ) :
+    rotPair (θ + Real.pi / 2) z = quarterRt (rotPair θ z) := by
+  rw [rotPair_add, rotPair_pi_half, rotPair_quarterRt_comm]
+
+/-- **`|Re(z²)|` π/2-периодичен по углу поворота** (C₄-симметрия чтения):
+    `|Re((z e^{i(θ+π/2)})²)| = |Re((z e^{iθ})²)|`. -/
+theorem abs_reSq_rotPair_period (θ : ℝ) (z : ℝ × ℝ) :
+    |reSqPair (rotPair (θ + Real.pi / 2) z)| = |reSqPair (rotPair θ z)| := by
+  rw [rotPair_add_pi_half, abs_reSq_quarterRt]
+
+/-- **Чтение при `θ = π/4` — не C₄-копия чтения при `θ = 0`**: существует `z`
+    (`z = (1, 0)`), где `|Re(z²)|` при `θ = 0` равно `1`, а при `θ = π/4` —
+    `|−2xy| = 0`. Значит, поворот на 45° даёт содержательно другое чтение
+    (контраст осей → билинейная корреляция), а не перемаркировку C₄. -/
+theorem exists_pi_quarter_ne_pi_zero :
+    ∃ z : ℝ × ℝ, |reSqPair (rotPair (Real.pi / 4) z)| ≠ |reSqPair z| := by
+  refine ⟨(1, 0), ?_⟩
+  rw [reSq_rotPair_pi_quarter]
+  simp [imSqPair, reSqPair]
+
+/-- Тождество `rotPair 0` и `rotPair (π/2)`: при `θ = 0` и `θ = π/2` чтение
+    `|Re(z²)|` одно и то же (шов: переключение активного косета не видно). -/
+theorem abs_reSq_rotPair_pi_half_eq (z : ℝ × ℝ) :
+    |reSqPair (rotPair (Real.pi / 2) z)| = |reSqPair z| := by
+  rw [rotPair_pi_half, abs_reSq_quarterRt]
+
 variable {d : ℕ}
 
 /-- **Изометрия диагонального транспорта**: сдвиг по перестановке косетов `σ`
