@@ -2876,6 +2876,18 @@ gauge) — здесь gauge-калибровка `D` добавлена обоб
 namespace тот же). Импорт добавлен в агрегатор `Pseudolikelihood.lean`; полная сборка без ошибок.
 Модулей 945 → 946, теорем 10 703, `CI: PASS`.
 
+**`P2-421` — сплит god-файла `Core` (Pseudolikelihood): 1581 → 981 + ~600.**
+`Hagi/Model/EnergyReasoning/Pseudolikelihood/Core.lean` разрезан после `end Hagi.Model.EnergyReasoning`
+(секции `Conditional`, `Identities`, `Defs`, `Exchange`, `Dominance`, `Positivity`, `Chord`, `Convex`,
+`Fix`, `Contr`, `Banach`, `TwoPhase`, `Fixture`): блок «Ядро heat-bath, стационарность сфокусированной
+смеси» (`heatbathWeight`, `heatbathKernel`, `heatbath_detailed_balance`, `heatbath_stationary`,
+`mixture_reversible`, `focused_mixture_stationary`, `focused_heatbath_mixture_stationary`,
+`focused_mixture_preserves_givens`) — в новый **`CoreHeatBath.lean`** (импортирует родителя,
+namespace тот же). Транзитивная зависимость: `Mixing.lean` использовал `heatbathWeight` через
+импорт — добавлен явный `import ... CoreHeatBath`; агрегатор `Pseudolikelihood.lean` тоже
+получил импорт. Модулей 946 → 947, теорем 10 702 (без изменений). `CI: PASS`
+(REACHLINT 971, DOCSSTATS 947/10702/3137).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

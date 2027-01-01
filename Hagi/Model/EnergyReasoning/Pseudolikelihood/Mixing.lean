@@ -16,6 +16,7 @@ import Hagi.Probability.Concentration
 import Hagi.Model.CEGradient
 import Hagi.Probability.FiniteFamilyConfidence
 import Hagi.Model.EnergyReasoning.Pseudolikelihood.LocalField
+import Hagi.Model.EnergyReasoning.Pseudolikelihood.CoreHeatBath
 
 /-!
 # Оценка перемешивания Дёблина для ядра heat-bath
