@@ -2595,6 +2595,15 @@ witness: `0.0` vs `1.0`. Попутно: файл без завершающег�
 Численно: 5000 `z` × 2 шва — 0 нарушений; `phaseP(0.5)=phaseM(0.5)=0`, `phaseP(5)=0, phaseM(5)=1`.
 `CI: PASS` (10 630 → 10 637 теорем, 3118 → 3122 defs).
 
+**`P2-398` — split god-file `Statistics` (1748 → 517 + 1253).**
+`Hagi/Theory/Statistics.lean` (517) — `Hagi.Theory.HoldoutRisk`, `Hagi.Unified.AnytimePACBayes`,
+`Hagi.Unified.TwoDomainConfidence`. Новый **`Hagi/Theory/HoldoutWithoutReplacement.lean`** (1253) —
+`Hagi.Theory.HoldoutWithoutReplacement` (без-возвратное ядро `prefComp` и оценки в духе Serfling,
+границы концентрации). Разрез после `end Hagi.Unified.TwoDomainConfidence`; namespace сохранён
+(`Hagi.Theory.HoldoutWithoutReplacement` — child of `Hagi.Theory` ⇒ NsLint ✓); B импортирует A;
+импортёров править не пришлось; `Hagi.lean` получил импорт. `CI: PASS` (935 модулей,
+10 637 теорем, 3122 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

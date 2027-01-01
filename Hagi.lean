@@ -758,6 +758,7 @@ import Hagi.Theory.CEChain
 import Hagi.Theory.MergeQuant
 import Hagi.Theory.HadamardIncoherence
 import Hagi.Theory.Statistics
+import Hagi.Theory.HoldoutWithoutReplacement
 import Hagi.Theory.AnytimeHoldoutStop
 import Hagi.Theory.CertCEHoldout
 import Hagi.Theory.OEComplete
