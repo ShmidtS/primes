@@ -160,4 +160,68 @@ theorem floor_split_starves (B n F : ℕ) (hF : 0 < F) (hn : B / F + 1 < n) :
   have hmod := Nat.mod_lt B hF
   nlinarith
 
+
+
+variable {α : Type}
+
+/-- Недостающие куски повтора до `want` (внутренний `while used_r < want`). -/
+def goReplay (replay : List α) (nr : ℕ) (want : ℕ) : ℕ → List (List α) → List (List α)
+  | u, acc =>
+    if u < want then
+      goReplay replay nr want (u + 1) (acc ++ [(replay.drop (u * replay.length / nr)).take
+        ((u + 1) * replay.length / nr - u * replay.length / nr)])
+    else acc
+termination_by u _ => want - u
+
+/-- Один проход цикла по кускам `head`. -/
+def step (head replay : List α) (nf nr : ℕ) (st : ℕ × List (List α)) (i : ℕ) :
+    ℕ × List (List α) :=
+  let want := min nr ((i + 1) * nr / nf)
+  let hchunk := (head.drop (i * head.length / nf)).take
+    ((i + 1) * head.length / nf - i * head.length / nf)
+  let acc := st.2 ++ [hchunk]
+  (max st.1 want, goReplay replay nr want st.1 acc)
+
+/-- Модель _interleave_replay (unified.py) без float-арифметики (`want = (i+1)·nr/nf`). -/
+def interleaveReplay (fresh replay : List α) (block : ℕ) : List α :=
+  let n := fresh.length
+  let k := 4 * n / 5
+  let head := fresh.take k
+  let tail := fresh.drop k
+  if replay.isEmpty then fresh ++ replay
+  else if n < block then fresh ++ replay
+  else if n < 5 * block then head ++ replay ++ tail
+  else
+    let nf := max 1 (head.length / block)
+    let nr := max 1 (replay.length / block)
+    let st := (List.range nf).foldl (step head replay nf nr) (0, [])
+    let rest := if st.1 < nr then
+        (replay.drop (st.1 * replay.length / nr)).take
+          (replay.length - st.1 * replay.length / nr)
+      else []
+    st.2.flatten ++ rest ++ tail
+
+/-- **Хвост — чистый новый домен**: при `block ≤ |fresh|` результат чередования
+    оканчивается ровно на `fresh.drop (4·|fresh|/5)` — последние 20 % нового домена
+    не перемешаны с повтором (контроль остаётся контролем НОВОГО материала). -/
+theorem interleave_tail_pure (fresh replay : List α) (block : ℕ) (h : block ≤ fresh.length) :
+    ∃ pre, interleaveReplay fresh replay block = pre ++ fresh.drop (4 * fresh.length / 5) := by
+  unfold interleaveReplay
+  by_cases hre : replay.isEmpty
+  · have hrep : replay = [] := List.isEmpty_iff.mp hre
+    subst hrep
+    simp only [List.isEmpty_nil, ↓reduceIte, List.append_nil]
+    exact ⟨fresh.take (4 * fresh.length / 5),
+      (List.take_append_drop (4 * fresh.length / 5) fresh).symm⟩
+  · simp only [hre]
+    by_cases hb : fresh.length < block
+    · exact absurd hb (not_lt.2 h)
+    · simp only [hb, ite_false]
+      by_cases h5 : fresh.length < 5 * block
+      · simp only [h5, ite_true]
+        refine ⟨fresh.take (4 * fresh.length / 5) ++ replay, ?_⟩
+        simp [List.append_assoc]
+      · simp only [h5, ite_false]
+        exact ⟨_, rfl⟩
+
 end Hagi.Data.ReplaySchedule
