@@ -2475,6 +2475,20 @@ namespace (`Hagi.Optimization` / `Hagi.Autonomy` — как в исходник�
 (`tl == my and tfolder != folder`) — внутри одной папки DAG допустим, поэтому split внутри
 `Hagi/Optimization` легален. `CI: PASS` (929 модулей, 10602 теоремы, 3111 defs).
 
+**`P2-389` — `MarkovTowerBounds` распилен 1989 → 1031 + 957.**
+`Hagi/Math/MarkovTowerBounds.lean` (1031) — стационарный уровень шума башни
+(`kernel_tower_limit_bound`), `tower_floor_opt*`, вариантные/общие границы
+`kernel_tower_bound_*`, `stormHist*`, `expected_descent`, `storm_rate_bound`,
+`kernel_tower_bound_genβ`, `tower_floor_opt_storm`. Новый
+**`Hagi/Math/MarkovTowerSchedule.lean`** (957) — произведения с затуханием
+(`prod_one_sub_le_exp`), степенные расписания (`rpow_third_step`,
+`sum_pow_two_thirds_lower*`, `prod_schedule_le_exp`), переносы по `Ico`
+(`sum_Ico_eq_range_add`, `prod_Ico_eq_range_add`), `prod_schedule_Ico_le_exp` и далее.
+Тот же `namespace Hagi.Math` → имена не менялись; B импортирует A; внешних импортёров
+нового модуля не потребовалось (`lake build Hagi` прошёл без правок — вторая половина
+используется только внутри Math-семейства). `CI: PASS` (930 модулей, 10602 теоремы,
+3111 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

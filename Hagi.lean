@@ -238,6 +238,7 @@ import Hagi.Probability.Azuma
 import Hagi.Probability.Freedman
 import Hagi.Math.FreedmanMarkov
 import Hagi.Math.MarkovTowerBounds
+import Hagi.Math.MarkovTowerSchedule
 import Hagi.Probability.FreedmanHistory
 import Hagi.Probability.StochasticSafeStep
 import Hagi.Probability.FreedmanAdaptive
