@@ -735,5 +735,61 @@ theorem zolo_below_threshold (x₀ : ℝ) (h₀ : 0 < x₀) (h : x₀ < (1 + Rea
     nlinarith [h₀]
   exact ⟨zolo_deriv_one_gt_one_of_lt x₀ h₀ hq, zolo_spurious_mem x₀ h₀ hcond⟩
 
+/-- Грамова карта шага Тейлора–2: `m(x) = x·q(x)²`, `q(t) = 15/8 − (5/4)t + (3/8)t²`
+    (то же, что `p(√x)²` при `p = zoloP 1`). -/
+noncomputable def gramMap (x : ℝ) : ℝ :=
+  x * (15 / 8 - (5 / 4) * x + (3 / 8) * x ^ 2) ^ 2
+
+/-- `m(x) = p(√x)²`. -/
+theorem gramMap_eq_sq (x : ℝ) (h : 0 ≤ x) :
+    gramMap x = (zoloP 1 (Real.sqrt x)) ^ 2 := by
+  have hs : Real.sqrt x ^ 2 = x := Real.sq_sqrt h
+  unfold gramMap zoloP zoloA zoloB zoloC
+  rw [← hs]
+  norm_num
+  ring
+
+/-- `m(0) = 0`. -/
+theorem gramMap_zero : gramMap 0 = 0 := by
+  simp [gramMap]
+
+/-- Из `x ∈ [0,1]` — `m(x) ≤ 1` (нет переброса). -/
+theorem gramMap_le_one (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : gramMap x ≤ 1 := by
+  have hs0 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
+  have hs1 : Real.sqrt x ≤ 1 := by simpa using Real.sqrt_le_sqrt h1
+  have hp := zolo_le_one 1 (Real.sqrt x) one_pos hs0 hs1
+  rw [gramMap_eq_sq x h0]
+  have h2 : (zoloP 1 (Real.sqrt x)) ^ 2 ≤ 1 ^ 2 :=
+    pow_le_pow_left₀ (zolo_one_nonneg (Real.sqrt x) hs0 hs1) hp 2
+  simpa using h2
+
+/-- **Итерация грамовой карты**: `m^k(x) = p^k(√x)²`. -/
+theorem gramMap_iter_eq (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (k : ℕ) :
+    (gramMap^[k]) x = (zoloIter 1 k (Real.sqrt x)) ^ 2 := by
+  have hs0 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
+  have hs1 : Real.sqrt x ≤ 1 := by simpa using Real.sqrt_le_sqrt h1
+  induction k with
+  | zero => simp only [Function.iterate_zero, id_eq, zoloIter]; rw [Real.sq_sqrt h0]
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, gramMap_eq_sq _ (sq_nonneg _)]
+    have hmem := zoloIter_mem 1 one_pos
+      (fun y hy0 hy1 => zolo_one_nonneg y hy0 hy1) k (Real.sqrt x) hs0 hs1
+    rw [Real.sqrt_sq hmem.1]
+    rfl
+
+/-- **Предел грамовой итерации**: при `x ∈ (0,1]` — `m^k(x) → 1`. -/
+theorem gramMap_iter_tendsto (x : ℝ) (h0 : 0 < x) (h1 : x ≤ 1) :
+    Filter.Tendsto (fun k => (gramMap^[k]) x) Filter.atTop (nhds 1) := by
+  have hs0 : 0 ≤ Real.sqrt x := Real.sqrt_nonneg x
+  have hs1 : Real.sqrt x ≤ 1 := by simpa using Real.sqrt_le_sqrt h1
+  have hspos : 0 < Real.sqrt x := Real.sqrt_pos.mpr h0
+  have h := zolo_one_tendsto (Real.sqrt x) hspos hs1
+  have h2 : Filter.Tendsto (fun k => (zoloIter 1 k (Real.sqrt x)) ^ 2)
+      Filter.atTop (nhds (1 ^ 2)) := h.pow 2
+  have hrew : (fun k => (gramMap^[k]) x)
+      = fun k => (zoloIter 1 k (Real.sqrt x)) ^ 2 := by
+    funext k; exact gramMap_iter_eq x h0.le h1 k
+  simpa [hrew] using h2
+
 end Hagi.Optimization.Zolo
 
