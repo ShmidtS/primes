@@ -455,6 +455,7 @@ import Hagi.Model.LawSpace
 import Hagi.Model.ContextWindowRigidity
 import Hagi.Model.MixMajorantTwoMinima
 import Hagi.Model.BayesTrie
+import Hagi.Model.LloydMax
 import Hagi.Model.DeadAxes
 import Hagi.Model.MambaSSM
 import Hagi.Model.Generative
