@@ -35,6 +35,10 @@ import Hagi.Model.FastArch3Transfer
 * `loop_potential_mono` — инвариант цикла «приём | точный откат»: `Φ` не возрастает;
 * `loop_accepts_terminate` — на конечном пространстве бесконечная цепочка приёмов
   невозможна.
+* `potentialMDL` — **единый Lyapunov–MDL контракт (P1.1)**: `Φ = L_val + λ_bit·B_range
+  + λ_comp·C_step` (два ресурса); `potentialMDL_descent` — закон принятия по двум ресурсам
+  `γ > ε + λ_bit·Δb + λ_comp·Δc`; `potentialMDL_telescope` — телескопинг;
+  `potentialMDL_bits_only`/`potentialMDL_comp_only` — проекции к `potential`.
 -/
 
 namespace Hagi.Unified
@@ -357,5 +361,64 @@ theorem budget_spent_le_planned {n : ℕ} (α α' : ℕ → ℝ≥0∞) (h : ∀
     (δ : ℝ≥0∞) (hsum : ∑ t ∈ Finset.range n, α t ≤ δ) :
     ∑ t ∈ Finset.range n, α' t ≤ δ :=
   le_trans (Finset.sum_le_sum fun t _ => h t) hsum
+
+/-- **Единый Lyapunov–MDL контракт (P1.1)**: потенциал с двумя ресурсами —
+потеря `L_val`, битовая цена описания `B_range` (вес `λ_bit`) и вычислительный
+шаг `C_step` (вес `λ_comp`): `Φ(θ,d,b) = L_val + λ_bit·B_range + λ_comp·C_step`. -/
+noncomputable def potentialMDL (lamBit lamComp L B C : ℝ) : ℝ :=
+  L + lamBit * B + lamComp * C
+
+/-- Проекция: при `λ_comp = 0` контракт совпадает с `potential` по битам. -/
+theorem potentialMDL_bits_only (lam L B C : ℝ) :
+    potentialMDL lam 0 L B C = potential lam L B := by
+  unfold potentialMDL potential; ring
+
+/-- Проекция: при `λ_bit = 0` контракт совпадает с `potential` по вычислениям. -/
+theorem potentialMDL_comp_only (lam L B C : ℝ) :
+    potentialMDL 0 lam L B C = potential lam L C := by
+  unfold potentialMDL potential; ring
+
+/-- **Шаг по двум ресурсам.** Если `L ↓ на γ−ε`, биты растут ≤ `Δb`, вычисления ≤ `Δc`,
+    то `Φ` падает не меньше чем на `γ − ε − λ_bit·Δb − λ_comp·Δc`. -/
+theorem potentialMDL_step_bound (lamBit lamComp lt l1 bt b1 ct c1 ge ep db dc : ℝ)
+    (hL : l1 ≤ lt - ge + ep) (hB : b1 ≤ bt + db) (hC : c1 ≤ ct + dc)
+    (hlB : 0 ≤ lamBit) (hlC : 0 ≤ lamComp) :
+    potentialMDL lamBit lamComp l1 b1 c1
+      ≤ potentialMDL lamBit lamComp lt bt ct
+        - (ge - ep - lamBit * db - lamComp * dc) := by
+  unfold potentialMDL
+  have h1 := mul_le_mul_of_nonneg_left hB hlB
+  have h2 := mul_le_mul_of_nonneg_left hC hlC
+  linarith
+
+/-- **Единый закон принятия по двум ресурсам**: `γ > ε + λ_bit·Δb + λ_comp·Δc ⇒ Φ ↓`. -/
+theorem potentialMDL_descent (lamBit lamComp lt l1 bt b1 ct c1 ge ep db dc : ℝ)
+    (hL : l1 ≤ lt - ge + ep) (hB : b1 ≤ bt + db) (hC : c1 ≤ ct + dc)
+    (hlB : 0 ≤ lamBit) (hlC : 0 ≤ lamComp)
+    (hstep : ep + lamBit * db + lamComp * dc < ge) :
+    potentialMDL lamBit lamComp l1 b1 c1 < potentialMDL lamBit lamComp lt bt ct := by
+  have h := potentialMDL_step_bound lamBit lamComp lt l1 bt b1 ct c1 ge ep db dc
+    hL hB hC hlB hlC
+  linarith
+
+/-- **Телескопинг по двум ресурсам.** После `n` шагов
+    `Φₙ ≤ Φ₀ − Σ (γ − ε − λ_bit·Δb − λ_comp·Δc)`. -/
+theorem potentialMDL_telescope (lamBit lamComp : ℝ) (L B C ge ep db dc : ℕ → ℝ)
+    (hL : ∀ t, L (t + 1) ≤ L t - ge t + ep t)
+    (hB : ∀ t, B (t + 1) ≤ B t + db t)
+    (hC : ∀ t, C (t + 1) ≤ C t + dc t)
+    (hlB : 0 ≤ lamBit) (hlC : 0 ≤ lamComp) (n : ℕ) :
+    potentialMDL lamBit lamComp (L n) (B n) (C n)
+      ≤ potentialMDL lamBit lamComp (L 0) (B 0) (C 0)
+        - ∑ t ∈ Finset.range n, (ge t - ep t - lamBit * db t - lamComp * dc t) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hstep := potentialMDL_step_bound lamBit lamComp (L n) (L (n + 1))
+      (B n) (B (n + 1)) (C n) (C (n + 1)) (ge n) (ep n) (db n) (dc n)
+      (hL n) (hB n) (hC n) hlB hlC
+    rw [Finset.sum_range_succ]
+    linarith
+
 
 end Hagi.Unified

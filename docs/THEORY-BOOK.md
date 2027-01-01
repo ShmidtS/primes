@@ -2722,6 +2722,20 @@ gauge) — здесь gauge-калибровка `D` добавлена обоб
 всегда максимум, **0 нарушений**; тождество `CE − H = KL` — 200/200.
 `CI: PASS` (941 модуль, +5 теорем, +1 def).
 
+**`P2-409` — P1.1: единый Lyapunov–MDL контракт по двум ресурсам (`Φ = L_val + λ_bit·B_range + λ_comp·C_step`).**
+`Hagi/Unified/PotentialLaw.lean` +1 def + 5 теорем:
+- **`potentialMDL lamBit lamComp L B C = L + lamBit·B + lamComp·C`** — потеря, битовая цена
+  описания (`B_range`) и вычислительный шаг (`C_step`) в одном потенциале.
+- **`potentialMDL_step_bound`** — шаг: `L ↓ на γ−ε`, биты ≤ `Δb`, вычисления ≤ `Δc` ⇒ `Φ` падает
+  не меньше чем на `γ − ε − λ_bit·Δb − λ_comp·Δc`.
+- **`potentialMDL_descent`** — закон принятия: `γ > ε + λ_bit·Δb + λ_comp·Δc ⇒ Φ ↓`.
+- **`potentialMDL_telescope`** — телескопинг по `n` шагам.
+- **`potentialMDL_bits_only` / `potentialMDL_comp_only`** — проекции к `potential` (по битам /
+  по вычислениям): контракт — обобщение `potential`, а не новая сущность.
+Связывает линии `UnifiedCapstone` (`accounting_lane`, `pareto_bytes`) с `Net2Widen`, `DeadAxes`,
+`CodedSizeQAT` (битовая цена `B_range`: `range_coder_symbol_overhead`, `range_coder_overhead_bound`).
+`CI: PASS` (941 модуль, 10 659 → 10 669 теорем (+10: 5+5), 3126 → 3128 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
