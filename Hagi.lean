@@ -702,6 +702,7 @@ import Hagi.Contracts.BudgetedParetoStepCert
 import Hagi.Contracts.BatchCEStepLogit
 import Hagi.Contracts.BatchCEGrowth
 import Hagi.Contracts.BatchCEGrowthSelection
+import Hagi.Contracts.BatchCEGrowthSelectionLoop
 import Hagi.Contracts.BatchCETrajectory
 import Hagi.Contracts.BatchGlobalTelescope
 import Hagi.Contracts.BatchRangeBF16Cert

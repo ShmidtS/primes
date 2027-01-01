@@ -2838,6 +2838,14 @@ gauge) — здесь gauge-калибровка `D` добавлена обоб
 меньше, контракт на `a ∈ [μ,L]` — **0 нарушений**.
 `CI: PASS` (943 модуля, 10 697 → 10 700 теорем, 3136 → 3137 defs).
 
+**`P2-417` — сплит god-файла `BatchCEGrowthSelection` (1635 → 997 + 630).**
+`Hagi/Contracts/BatchCEGrowthSelection.lean` (1635 строк) разрезан после `end AdmissionYield`:
+секции `FiniteOpenLoop`, `Boundaries`, `RealizedGreedyTrace`, `PlanResourceAccounting` —
+в новый **`Hagi/Contracts/BatchCEGrowthSelectionLoop.lean`** (импортирует родителя; namespace
+тот же, слой тот же). Импортеры не сломались (переходные импорты не требовались); в
+`Hagi.lean` добавлен импорт. Теорем/defs не изменилось (10700 / 3137), модулей 943 → 944.
+`CI: PASS` (NSLINT 24/24, STMDUP 0, REACHLINT 968, DOCSSTATS 944/10700/3137).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
