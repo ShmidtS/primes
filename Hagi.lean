@@ -310,6 +310,7 @@ import Hagi.Ensemble.MergePrice
 import Hagi.Ensemble.PolicyCompatibility
 import Hagi.Core.NonlinearStep0
 import Hagi.Core.RoPEMoments
+import Hagi.Core.DcrwRotation
 import Hagi.Step.CausalFilter
 import Hagi.Ensemble.QFormerBridge
 import Hagi.Step.HybridState
