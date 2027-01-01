@@ -188,4 +188,29 @@ theorem cache_ttl (CE_m : ℕ → ℝ) (CE_k h c : ℝ) (hh : 0 < h) (hc : 0 ≤
 
 end CacheBreakeven
 
+/-- **Pin: лексический фильтр может выкинуть глобально лучшего** (гибридный поиск
+    `memory_store/__init__.py`: FTS5-кандидаты `LIMIT 64` → косинусный реранк). Если кандидаты
+    — подмножество `C` (2 из 3), то top-1 по `C` — не глобальный top-1: оценки
+    `(1/10, 8/10, 9/10)`, `C = {0,1}`: лучший в `C` — `1` (0.8), но глобально лучший `2`
+    (0.9) в `C` не попал. Следствие: top-k по подмножеству НЕ обязан совпадать с
+    глобальным top-k — фильтр «сужает» скорость, но тянет качество вниз.
+    Достаточное условие совпадения — `C` содержит глобальный top-k. -/
+theorem hybrid_filter_drops_global_best :
+    ∃ (score : Fin 3 → ℝ) (C : Finset (Fin 3)) (t g : Fin 3),
+      C.card = 2 ∧ t ∈ C ∧ g ∉ C ∧
+      (∀ y ∈ C, score y ≤ score t) ∧
+      (∀ y : Fin 3, score y ≤ score g) ∧
+      score t < score g := by
+  refine ⟨fun i => if i = 0 then (1/10 : ℝ) else if i = 1 then 8/10 else 9/10,
+    {0, 1}, 1, 2, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · decide
+  · simp
+  · decide
+  · intro y hy
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hy
+    rcases hy with rfl | rfl <;> norm_num
+  · intro y
+    fin_cases y <;> norm_num
+  · norm_num
+
 end Hagi.Information.SemCache

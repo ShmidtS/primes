@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 926 модулей, 10577 теорем, 3106 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 926 модулей, 10579 теорем, 3107 определений;
 `h_emp_*` — 99 вхождений по 35 файлам, из них доказаны как теоремы 10 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 
@@ -557,7 +557,7 @@ SQLite/FTS5-архива) — 3 инварианта
 | Механизм | Код-якорь (HAGI_v2) | Формализовано? | Сложность |
 | --- | --- | --- | --- |
 | memory/remember/consolidate/learn_from_dialog (prompt-сборка, append-only, архивация-до-ingest) | hagi/selfdev/unified.py:2543-2580 | Да — `Hagi/Theory/KnowledgeConsolidation.lean` (3 теоремы, membership-уровень) | (done) |
-| Hybrid retrieval: FTS5-bm25 candidate set → gemma-cosine rerank (+ fallback полный cosine-sweep на rare-token) | hagi/memory_store/__init__.py:55-80 | Нет; pin: top-k ранжирование НЕ монотонно — теорема про top-k опущена | med |
+| Hybrid retrieval: FTS5-bm25 candidate set → gemma-cosine rerank (+ fallback полный cosine-sweep на rare-token) | hagi/memory_store/__init__.py:55-80 | Pin формализован (P2-380): `hybrid_filter_drops_global_best` — top-1 по подмножеству кандидатов ≠ глобальный top-1 (контрпример: оценки 1/10, 8/10, 9/10; `C = {0, 1}`), фильтр может выкинуть глобально лучшего | med |
 | Incremental embedding-индекс (страницы после первого запроса эмбеддятся лениво; fix про «stale semantic index») | hagi/memory_store/__init__.py:24-54 | Нет | low |
 | Replay budget-split: fresh + cumulative replay всех доменов, replay_cap = total budget, per_domain = budget/n_past, floor 8000 байт | hagi/selfdev/unified.py:303-351 | Нет | med |
 | Forgetting-метрика: per-domain CE на собственном holdout после cumulative-тренировки (evolve_step) | hagi/selfdev/unified.py (evolve_step) | Нет (CE над NN-выходами) | high |

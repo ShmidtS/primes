@@ -284,4 +284,22 @@ theorem two_point_supported {X : Type*} (ax : Axes X) (A B : X)
       rw [← he] at k
       linarith
 
+
+/-- **Оси «идеальной модели» на тройках (цель, риск, байты) ∈ ℝ³** — координатные проекции. -/
+noncomputable def tripleAxes : Axes (ℝ × ℝ × ℝ) where
+  obj := fun p => p.1
+  risk := fun p => p.2.1
+  bytes := fun p => p.2.2
+
+/-- **Идеальная модель существует, если достижимое множество по осям компактно.**
+    Специализация `exists_pareto_compact` (P2-374) на оси-проекции ℝ³: если множество
+    достижимых троек `K ⊆ (цель, риск, байты)` компактно и непусто, то в `K` есть
+    недоминируемая точка (`Dominates tripleAxes`). Непрерывность осей — проекций — тривиальна. -/
+theorem ideal_model_exists_compact (K : Set (ℝ × ℝ × ℝ)) (hK : IsCompact K) (hne : K.Nonempty) :
+    ∃ P ∈ K, ∀ Q ∈ K, ¬ Dominates tripleAxes P Q := by
+  refine exists_pareto_compact K hK hne tripleAxes ?_ ?_ ?_
+  · exact continuous_fst
+  · exact continuous_fst.comp continuous_snd
+  · exact continuous_snd.comp continuous_snd
+
 end Hagi.Unified.IdealModel
