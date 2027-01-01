@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 
 import Hagi.Theory.FirstLayerGrad
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 import Hagi.Theory.NegativeTransfer
 
 /-!
@@ -267,7 +268,7 @@ theorem w1CE_descent_lemma (t : K) (b : ι → ℝ) (wo : ι → K → ℝ) (x :
   set d : K → ℝ := fun v => w1L V1 b wo x v - w1L W1 b wo x v with hd
   -- (1) descent lemma для lse по логитам: lse (z + d) ≤ lse z + ⟨p, d⟩ + ‖d‖²/2
   have hadd : w1L W1 b wo x + d = w1L V1 b wo x := by funext v; simp [hd]
-  have hlsed := Hagi.Model.CEGlobalConvergence.lse_descent (w1L W1 b wo x) d
+  have hlsed := Hagi.Optimization.PLRate.lse_descent (w1L W1 b wo x) d
   rw [hadd] at hlsed
   -- (2) линейность логитов в области активации: d = J·Δ
   have hjac : ∀ v, d v = w1Jac x b wo W1 (parDiff W1 V1) v := by

@@ -251,7 +251,7 @@ theorem nl_coef_nonneg (L γ : ℝ) (_hγ : 0 < γ) (hγL : γ ≤ 2 / L)
 /-- **nl_step_mono**: при `0 < γ ≤ 2/L` GD-шаг по
 L-smooth полю (premise-form `hsm`, как `gd_descent`-конвенция
 репо) не увеличивает objective — descent-лемма с неотрицательным
-коэффициентом (схема Model/CEGlobalConvergence.gd_descent;
+коэффициентом (схема Optimization/PLRate.gd_descent;
   Theory-слой не импортирует Unified — LayerLint). -/
 theorem nl_step_mono (f : E → ℝ) (grad : E → E) (L γ : ℝ)
     (hγ : 0 < γ) (hγL : γ ≤ 2 / L) (hL : 0 < L) (z : E)

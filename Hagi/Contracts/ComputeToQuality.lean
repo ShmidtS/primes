@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Hagi.Cert.StepGen
 import Hagi.Contracts.SparseInferenceCert
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 import Hagi.Budget.DesignOpt
 import Mathlib.Tactic
 
@@ -234,11 +235,11 @@ theorem averaged_time_to_quality {E : Type} [NormedAddCommGroup E] [InnerProduct
     (Fstep Bstep Rc Rb Tl : ℝ) (hF : 0 ≤ Fstep) (hB : 0 ≤ Bstep)
     (hRc : 0 < Rc) (hRb : 0 < Rb) (hcb : Bstep / Rb ≤ Fstep / Rc) :
     f ((1 / (N : ℝ)) • ∑ t ∈ Finset.range N,
-        (Hagi.Model.CEGlobalConvergence.plStep grad L)^[t + 1] θ₀) - fstar ≤ ε ∧
+        (Hagi.Optimization.PLRate.plStep grad L)^[t + 1] θ₀) - fstar ≤ ε ∧
       Hagi.Budget.wallClock ((N : ℝ) * Fstep) ((N : ℝ) * Bstep) Rc Rb Tl
         ≤ Tl + (N : ℝ) * Fstep / Rc := by
   refine ⟨?_, ?_⟩
-  · exact Hagi.Model.CEGlobalConvergence.ce_rate_averaged_steps f grad L fstar θstar θ₀ hL
+  · exact Hagi.Optimization.PLRate.ce_rate_averaged_steps f grad L fstar θstar θ₀ hL
       h_smooth h_convex h_attains ε hε N hN hsteps
   · exact (Hagi.Budget.wallClock_time_to_quality (N : ℝ) Fstep Bstep Rc Rb Tl
       (Nat.cast_nonneg N) hF hB hRc hRb).2 hcb
@@ -261,9 +262,9 @@ theorem sgd_steps_to_quality {E : Type} [NormedAddCommGroup E] [InnerProductSpac
   have hTr : (0 : ℝ) < T := Nat.cast_pos.mpr hT
   have hs : 0 < Real.sqrt T := Real.sqrt_pos.mpr hTr
   have hγ : 0 < D / (σ * Real.sqrt T) := div_pos hD (mul_pos hσ hs)
-  have h := Hagi.Model.CEGlobalConvergence.sgd_rate_averaged_bounded f grad fstar (D / (σ * Real.sqrt T)) σ D θstar x gt
+  have h := Hagi.Optimization.PLRate.sgd_rate_averaged_bounded f grad fstar (D / (σ * Real.sqrt T)) σ D θstar x gt
     hγ hσ.le hD.le h_convex h_attains hstep hunb hσb hDb T hT
-  have hopt := Hagi.Model.CEGlobalConvergence.sgd_optimal_step D σ (T : ℝ) (D / (σ * Real.sqrt T)) hD.le hσ
+  have hopt := Hagi.Optimization.PLRate.sgd_optimal_step D σ (T : ℝ) (D / (σ * Real.sqrt T)) hD.le hσ
     (Nat.cast_pos.mpr hT) rfl
   have hε0 : 0 < ε * Real.sqrt T := mul_pos hε hs
   have hsqT : (Real.sqrt T) ^ 2 = (T : ℝ) := Real.sq_sqrt (Nat.cast_nonneg T)

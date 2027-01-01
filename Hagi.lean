@@ -19,6 +19,7 @@ import Hagi.Core.ErrorProp
 import Hagi.Core.Attention
 import Hagi.Core.PovmGram
 import Hagi.Optimization.FiberHessian
+import Hagi.Optimization.PLRate
 import Hagi.Optimization.OrderDefect
 import Hagi.Core.Lift
 import Hagi.Core.Concat

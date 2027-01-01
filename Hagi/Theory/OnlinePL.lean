@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 import Hagi.Model.CEMarginPL
 import Hagi.Dynamics.EndpointContraction
 
@@ -55,6 +56,7 @@ open scoped InnerProductSpace
 namespace Hagi.Theory.OnlinePL
 
 open Hagi.Model.CEGlobalConvergence
+open Hagi.Optimization.PLRate
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 

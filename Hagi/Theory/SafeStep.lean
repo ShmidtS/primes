@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Cert.StepGen
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 import Hagi.Model.CEMarginPL
 import Hagi.Probability.Concentration
 import Hagi.Runtime.TernaryExact
@@ -991,8 +992,8 @@ loss.  Это ключ монотонности, разряжающий посы
 theorem plStep_nonincreasing {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (f : E → ℝ) (grad : E → E) (L : ℝ) (θ : E) (hL : 0 < L)
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2) :
-    f (Model.CEGlobalConvergence.plStep grad L θ) ≤ f θ := by
-  have h := Model.CEGlobalConvergence.plStep_descent f grad L θ hL h_smooth
+    f (Hagi.Optimization.PLRate.plStep grad L θ) ≤ f θ := by
+  have h := Hagi.Optimization.PLRate.plStep_descent f grad L θ hL h_smooth
   have hnn : 0 ≤ ‖grad θ‖ ^ 2 / (2 * L) := by positivity
   linarith
 
@@ -1019,9 +1020,9 @@ theorem safe_step_margin_pl_rate {E : Type} [NormedAddCommGroup E] [InnerProduct
     (h_pl_ball : ∀ x : E, ‖x‖ ≤ B → 2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2)
     (θ₀ : E) (T : ℕ)
     (h_bounded : ∀ x : E, f x ≤ f θ₀ → ‖x‖ ≤ B) :
-    f ((Model.CEGlobalConvergence.plStep grad L)^[T] θ₀) - fstar
+    f ((Hagi.Optimization.PLRate.plStep grad L)^[T] θ₀) - fstar
       ≤ (1 - μ / L) ^ T * (f θ₀ - fstar) := by
-  have hmono : ∀ θ, f (Model.CEGlobalConvergence.plStep grad L θ) ≤ f θ :=
+  have hmono : ∀ θ, f (Hagi.Optimization.PLRate.plStep grad L θ) ≤ f θ :=
     fun θ => plStep_nonincreasing f grad L θ hL h_smooth
   exact Model.CEMarginPL.margin_pl_convergence f grad L μ fstar B hL hμL
     h_smooth h_floor h_pl_ball θ₀ T

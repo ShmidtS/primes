@@ -2430,6 +2430,20 @@ semantic index»). `lazyFill_eq_union` / `lazyFill_eq_of_subset` — резул�
 не меняет. **`lazyFill_new_count`**: число новых вложений = `|pages \ vec|` — платим ровно за
 недостающие страницы. Численно: 5000 случайных пар (set) — покрытие/новые/идемп 5000/5000. `CI: PASS`.
 
+**`P2-386` — split god-file `CEGlobalConvergence` (рефакторинг, без изменения утверждений).**
+`Hagi/Model/CEGlobalConvergence.lean`: 2289 → 634 строки. Абстрактные секции (выпуклость и
+гладкость `lse`/CE, PL на евклидовом пространстве, гладкость линейной head, сублинейная
+скорость O(1/T), шумовой пол SGD, оптимальный шаг, мини-батч) вынесены в новый модуль
+**`Hagi/Optimization/PLRate.lean`** (слой 3, `namespace Hagi.Optimization.PLRate`, 1717 строк,
+49 теорем/лемм + 3 def). Слой допустим: перенесённое зависит только от `Mathlib` и
+`Hagi.Math.Info.InfoCore` (слой 0). Две model-зависимости заменены локальными inline-выводами
+(`softDef_le_one` — через `softDef_pos`/`softDef_sum_one` из InfoCore; `ce_grad_l2_sq_le_two` —
+элементарная оценка `∑ (p−δ)² ≤ 2`), чтобы не нарушить LayerLint и не задублировать
+утверждения (DupLint). Ссылки обновлены в 8 файлах (`CEMarginPL`, `ComputeToQuality`,
+`FirstLayerLip`, `SafeStep`, `StochasticCELearning`, `OnlinePL`, `NegativeTransfer`,
+`Hagi.lean`). `CI: PASS` (927 модулей, 10602 теоремы, 3111 defs, LayerLint ✓, NsLint 24/24,
+ReachLint 951).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

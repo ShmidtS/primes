@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Mathlib
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 import Hagi.Probability.Freedman
 import Hagi.Probability.FreedmanMarkov
 import Hagi.Unified.StochasticLoop
@@ -45,7 +46,7 @@ open Hagi.Math
 
 ## Что доказано
 
-* `Model.CEGlobalConvergence.gd_descent` — детерминированная лемма спуска GD (посылка —
+* `Hagi.Optimization.PLRate.gd_descent` — детерминированная лемма спуска GD (посылка —
   гладкость, множитель γ(1−Lγ/2)); детерминированный дрейф
   реальной модели.
 * `sgd_noise_descent` / `sgd_induced_noise_descent` — пошаговый
@@ -99,6 +100,7 @@ namespace Hagi.Unified.StochasticCELearning
 
 open scoped Matrix InnerProductSpace BigOperators Classical
 open Hagi.Probability Hagi.Model.CEGlobalConvergence
+open Hagi.Optimization.PLRate
   Hagi.Unified.StochasticLoop
 
 /-! ## Часть 1: детерминированный и пошаговый спуск SGD -/

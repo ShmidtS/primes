@@ -4,6 +4,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 import Mathlib
 import Hagi.Core.Concat
 import Hagi.Model.CEGlobalConvergence
+import Hagi.Optimization.PLRate
 
 /-!
 # PL через зазор для нерегуляризованной перекрёстной энтропии
@@ -461,9 +462,9 @@ theorem pl_descent_step_at {E : Type} [NormedAddCommGroup E] [InnerProductSpace 
     (h_smooth : ∀ x y : E, f y ≤ f x + ⟪grad x, y - x⟫_ℝ + L / 2 * ‖y - x‖ ^ 2)
     (h_pl : 2 * μ * (f θ - fstar) ≤ ‖grad θ‖ ^ 2)
     (_h_floor : fstar ≤ f θ) :
-    f (CEGlobalConvergence.plStep grad L θ) - fstar
+    f (Hagi.Optimization.PLRate.plStep grad L θ) - fstar
       ≤ (1 - μ / L) * (f θ - fstar) := by
-  have h := CEGlobalConvergence.plStep_descent f grad L θ hL h_smooth
+  have h := Hagi.Optimization.PLRate.plStep_descent f grad L θ hL h_smooth
   have hg : 2 * μ * (f θ - fstar) ≤ ‖grad θ‖ ^ 2 := h_pl
   have hd : (1 - μ / L) * (f θ - fstar)
       = (f θ - fstar) - μ * (f θ - fstar) / L := by
@@ -487,8 +488,8 @@ theorem margin_pl_convergence {E : Type} [NormedAddCommGroup E] [InnerProductSpa
     (h_floor : ∀ x : E, fstar ≤ f x)
     (h_pl_ball : ∀ x : E, ‖x‖ ≤ B → 2 * μ * (f x - fstar) ≤ ‖grad x‖ ^ 2)
     (θ₀ : E) (T : ℕ)
-    (h_conf : ∀ t ≤ T, ‖(CEGlobalConvergence.plStep grad L)^[t] θ₀‖ ≤ B) :
-    f ((CEGlobalConvergence.plStep grad L)^[T] θ₀) - fstar
+    (h_conf : ∀ t ≤ T, ‖(Hagi.Optimization.PLRate.plStep grad L)^[t] θ₀‖ ≤ B) :
+    f ((Hagi.Optimization.PLRate.plStep grad L)^[T] θ₀) - fstar
       ≤ (1 - μ / L) ^ T * (f θ₀ - fstar) := by
   induction T with
   | zero =>
@@ -496,15 +497,15 @@ theorem margin_pl_convergence {E : Type} [NormedAddCommGroup E] [InnerProductSpa
   | succ T ih =>
     have ih := ih (fun t ht => h_conf t (Nat.le_trans ht (Nat.le_succ T)))
     have hstep := pl_descent_step_at f grad L μ fstar
-      ((CEGlobalConvergence.plStep grad L)^[T] θ₀) hL h_smooth
+      ((Hagi.Optimization.PLRate.plStep grad L)^[T] θ₀) hL h_smooth
       (h_pl_ball _ (h_conf T (Nat.le_succ T))) (h_floor _)
     have hnn : 0 ≤ 1 - μ / L := by
       rw [sub_nonneg, div_le_one hL]
       linarith
     rw [Function.iterate_succ_apply', pow_succ]
-    calc f (CEGlobalConvergence.plStep grad L
-        ((CEGlobalConvergence.plStep grad L)^[T] θ₀)) - fstar
-        ≤ (1 - μ / L) * (f ((CEGlobalConvergence.plStep grad L)^[T] θ₀) - fstar) := hstep
+    calc f (Hagi.Optimization.PLRate.plStep grad L
+        ((Hagi.Optimization.PLRate.plStep grad L)^[T] θ₀)) - fstar
+        ≤ (1 - μ / L) * (f ((Hagi.Optimization.PLRate.plStep grad L)^[T] θ₀) - fstar) := hstep
       _ ≤ (1 - μ / L) * ((1 - μ / L) ^ T * (f θ₀ - fstar)) :=
           mul_le_mul_of_nonneg_left ih hnn
       _ = (1 - μ / L) ^ T * (1 - μ / L) * (f θ₀ - fstar) := by ring
@@ -540,8 +541,8 @@ open scoped InnerProductSpace in
 theorem ce_global_convergence_margin (a B : ℝ) (ha : 0 < a) (hB : 0 ≤ B)
     (θ₀ : ℝ) (T : ℕ)
     (h_conf : ∀ t ≤ T,
-      |(CEGlobalConvergence.plStep (scalarCEGrad a) (a ^ 2 / 2))^[t] θ₀| ≤ B) :
-    scalarCE a ((CEGlobalConvergence.plStep (scalarCEGrad a) (a ^ 2 / 2))^[T] θ₀) - 0
+      |(Hagi.Optimization.PLRate.plStep (scalarCEGrad a) (a ^ 2 / 2))^[t] θ₀| ≤ B) :
+    scalarCE a ((Hagi.Optimization.PLRate.plStep (scalarCEGrad a) (a ^ 2 / 2))^[T] θ₀) - 0
       ≤ (1 - muBall a B / (a ^ 2 / 2)) ^ T * (scalarCE a θ₀ - 0) := by
   have hL : (0:ℝ) < a ^ 2 / 2 := by positivity
   have hμL : muBall a B ≤ a ^ 2 / 2 := by
@@ -1012,10 +1013,10 @@ theorem ce_global_convergence_multiclass {V : Type} [Fintype V]
     [Nonempty V] (a B : ℝ) (ha : 0 < a) (hB : 0 ≤ B)
     (θ₀ : ℝ) (T : ℕ)
     (h_conf : ∀ t ≤ T,
-      |(CEGlobalConvergence.plStep (gapHeadGrad (V := V) a)
+      |(Hagi.Optimization.PLRate.plStep (gapHeadGrad (V := V) a)
           (a ^ 2 / 2))^[t] θ₀| ≤ B) :
     gapHead (V := V) a
-        ((CEGlobalConvergence.plStep (gapHeadGrad (V := V) a)
+        ((Hagi.Optimization.PLRate.plStep (gapHeadGrad (V := V) a)
           (a ^ 2 / 2))^[T] θ₀) - 0
       ≤ (1 - muBallV (V := V) a B / (a ^ 2 / 2)) ^ T
         * (gapHead (V := V) a θ₀ - 0) := by
