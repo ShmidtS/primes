@@ -157,4 +157,53 @@ theorem clipRoot_worse_than_etaStar (A M V ηs t : ℝ)
   rw [hs3] at hpos
   linarith
 
+/-- **Единый адаптивный шаг (P1.3)**: `η* = log(1 + A·M_+/v_n)/M_+` — одна формула из
+    эмпирических величин: выигрыш `A`, эмпирическая дисперсия `v_n`, верхняя граница
+    положительной части `M_+` (в `BennettClip` это `ηs` с `M := M_+`, `V := v_n`). -/
+noncomputable def etaEmp (A vn mp : ℝ) : ℝ := Real.log (1 + A * mp / vn) / mp
+
+/-- `etaEmp` удовлетворяет характеризующему уравнению `η*·M = log(1 + A·M/V)`. -/
+theorem etaEmp_star (A vn mp : ℝ) (hmp : mp ≠ 0) :
+    etaEmp A vn mp * mp = Real.log (1 + A * mp / vn) := by
+  unfold etaEmp
+  field_simp
+
+/-- **Положительность** эмпирического шага при `A, v_n, M_+ > 0`. -/
+theorem etaEmp_pos (A vn mp : ℝ) (hA : 0 < A) (hmp : 0 < mp) (hvn : 0 < vn) :
+    0 < etaEmp A vn mp := by
+  have hstar : etaEmp A vn mp * mp = Real.log (1 + A * mp / vn) :=
+    etaEmp_star A vn mp (ne_of_gt hmp)
+  have hpos : 0 < Real.log (1 + A * mp / vn) := by
+    apply Real.log_pos
+    have h1 : 0 < A * mp / vn := by positivity
+    linarith
+  exact eta_star_pos A mp vn hA hmp hvn (etaEmp A vn mp) hstar
+
+/-- **Шаг `η ≤ η*` (эмпирический) строго убывает по мажоранте Беннетта.** -/
+theorem etaEmp_descends (A vn mp η : ℝ) (hA : 0 < A) (hmp : 0 < mp) (hvn : 0 < vn)
+    (hη0 : 0 < η) (hη : η ≤ etaEmp A vn mp) :
+    -A * η + (vn / mp ^ 2) * (Real.exp (η * mp) - 1 - η * mp) < 0 :=
+  step_le_etaStar_descends A mp vn (etaEmp A vn mp) η hA hmp hvn
+    (etaEmp_star A vn mp (ne_of_gt hmp)) hη0 hη
+
+/-- **Гарантия `η ≤ η*` не хуже оптимальной**: `g(η) ≥ g(etaEmp)`. -/
+theorem etaEmp_ge_min (A vn mp η : ℝ) (hA : 0 < A) (hmp : 0 < mp) (hvn : 0 < vn) :
+    -A * etaEmp A vn mp
+        + (vn / mp ^ 2) * (Real.exp (etaEmp A vn mp * mp) - 1 - etaEmp A vn mp * mp)
+      ≤ -A * η + (vn / mp ^ 2) * (Real.exp (η * mp) - 1 - η * mp) :=
+  eta_star_minimizes_majorant A mp vn hA hmp hvn (etaEmp A vn mp) η
+    (etaEmp_star A vn mp (ne_of_gt hmp))
+
+/-- **Клип расписания к эмпирическому `η*`**: `min η_sched (etaEmp A vn mp)`. -/
+noncomputable def etaEmpStep (A vn mp η_sched : ℝ) : ℝ := min η_sched (etaEmp A vn mp)
+
+theorem etaEmpStep_descends (A vn mp η_sched : ℝ)
+    (hA : 0 < A) (hmp : 0 < mp) (hvn : 0 < vn) (hs : 0 < η_sched) :
+    -A * etaEmpStep A vn mp η_sched
+        + (vn / mp ^ 2) * (Real.exp (etaEmpStep A vn mp η_sched * mp) - 1
+          - etaEmpStep A vn mp η_sched * mp) < 0 :=
+  etaEmp_descends A vn mp (etaEmpStep A vn mp η_sched) hA hmp hvn
+    (lt_min hs (etaEmp_pos A vn mp hA hmp hvn)) (min_le_right _ _)
+
+
 end Hagi.Theory.BennettClip
