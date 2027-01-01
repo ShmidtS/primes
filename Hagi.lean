@@ -570,6 +570,7 @@ import Hagi.Optimization.SphericalDamping
 import Hagi.Math.Foundations.InexactContraction
 import Hagi.Optimization.RobbinsMonro
 import Hagi.Probability.MirrorHedgeMWU
+import Hagi.Probability.MirrorHedgeMWUExtra
 import Hagi.Probability.BayesMixture
 import Hagi.Probability.BlockDependence
 import Hagi.Optimization.MirrorHedge

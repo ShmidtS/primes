@@ -2632,6 +2632,14 @@ O(1/T) без PL, шумовой пол SGD, оптимальный шаг, ми
 B импортирует A; импорт нового модуля получили 2 потребителя (`Contracts/BatchCEStepCore`,
 `Model/BatchCEDescentHalfEta`) + `Hagi.lean`. `CI: PASS` (937 модулей, 10 640 теорем).
 
+**`P2-402` — split `MirrorHedgeMWU` (1706 → 1084 + 646).**
+`Hagi/Probability/MirrorHedgeMWU.lean` (1084) — MWU-канон и `MirrorHedgeMWUSelectedLoss`.
+Новый **`Hagi/Probability/MirrorHedgeMWUExtra.lean`** (646) — `MirrorHedgeMWUSelectedGradient`
+и `MirrorHedgeCertificates`. Тот же namespace `Hagi.Probability` ⇒ имена не менялись;
+B импортирует A; импорт нового модуля получили `Model/BatchCEDescentResidualNorm` и
+`Model/EnergyReasoning/Pseudolikelihood/Mixing` + `Hagi.lean`. `CI: PASS`
+(938 модулей, 10 640 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

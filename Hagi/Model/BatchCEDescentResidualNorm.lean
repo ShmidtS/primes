@@ -1,6 +1,7 @@
 import Hagi.Model.CEDescent
 import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeMWU
+import Hagi.Probability.MirrorHedgeMWUExtra
 import Hagi.Model.BatchCEDescent
 open Hagi.Math
 

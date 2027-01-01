@@ -9,6 +9,7 @@ import Hagi.Energy.SingleCellDescent
 import Mathlib.Tactic
 import Hagi.Runtime.BF16Delta
 import Hagi.Probability.MirrorHedgeMWU
+import Hagi.Probability.MirrorHedgeMWUExtra
 import Hagi.Cert.Core
 import Hagi.Cert.StepGen
 import Hagi.Probability.Concentration
