@@ -457,4 +457,59 @@ lemma interleaveReplay_length (fresh replay : List α) (block : ℕ)
       rw [hst2, hsum_head, ← hstdef]
       omega
 
+/-- Два соседних среза склеиваются в один: (`[a,b)`) ++ (`[b,c)`) = `[a,c)`. -/
+lemma slice_intervals (L : List α) {a b c : ℕ} (hab : a ≤ b) (hbc : b ≤ c)
+    (_hc : c ≤ L.length) :
+    (L.drop a).take (b - a) ++ (L.drop b).take (c - b) = (L.drop a).take (c - a) := by
+  have h1 : c - a = (b - a) + (c - b) := by omega
+  rw [h1]
+  conv_rhs => rw [List.take_add (i := b - a) (j := c - b)]
+  congr 1
+  have hd : L.drop b = (L.drop a).drop (b - a) := by
+    rw [List.drop_drop]
+    congr 1
+    omega
+  rw [hd]
+
+/-- **Склейка кусков по границам `b i`**: flatten кусков `[b i, b i+1)` равен срезу `[b 0, b n)`. -/
+lemma chunks_append (L : List α) (b : ℕ → ℕ) :
+    ∀ n, (∀ i < n, b i ≤ b (i + 1)) → b n ≤ L.length →
+      (((List.range n).map (fun i => (L.drop (b i)).take (b (i + 1) - b i))).flatten)
+        = (L.drop (b 0)).take (b n - b 0) := by
+  intro n
+  induction n with
+  | zero => intro _ _; simp
+  | succ n ih =>
+    intro hmono hbn
+    rw [List.range_succ, List.map_append, List.flatten_append]
+    have hb0 : b 0 ≤ b n := by
+      have chain : ∀ k, k ≤ n → b 0 ≤ b k := by
+        intro k
+        induction k with
+        | zero => intro _; exact le_refl _
+        | succ k ih =>
+          intro hk
+          exact le_trans (ih (by omega)) (hmono k (by omega))
+      exact chain n (le_refl n)
+    have hbn' : b n ≤ L.length := le_trans (hmono n (by omega)) hbn
+    have ih' := ih (fun i hi => hmono i (by omega)) hbn'
+    rw [ih']
+    simp only [List.map_cons, List.map_nil, List.flatten_cons, List.flatten_nil, List.append_nil]
+    have := slice_intervals L hb0 (hmono n (by omega)) hbn
+    exact this
+/-- **Куски `head` склеиваются обратно ровно в `head`**: при `nf > 0` границы `i·|head|/nf`
+    дают в сумме исходный `head` — ни один элемент не теряется и не дублируется. -/
+lemma chunks_head_flatten (head : List α) (nf : ℕ) (hnf : 0 < nf) :
+    (((List.range nf).map (fun i => (head.drop (i * head.length / nf)).take
+      ((i + 1) * head.length / nf - i * head.length / nf))).flatten) = head := by
+  have hmono : ∀ i < nf, (i * head.length / nf) ≤ ((i + 1) * head.length / nf) := by
+    intro i _; exact mono_slice head.length nf (Nat.le_succ i)
+  have hbn : nf * head.length / nf ≤ head.length := by
+    rw [mul_comm, Nat.mul_div_cancel _ hnf]
+  have h := chunks_append head (fun i => i * head.length / nf) nf hmono hbn
+  rw [h]
+  have hn : nf * head.length / nf = head.length := by
+    rw [mul_comm, Nat.mul_div_cancel _ hnf]
+  simp [hn]
+
 end Hagi.Data.ReplaySchedule
