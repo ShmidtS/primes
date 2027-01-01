@@ -7,6 +7,7 @@ import Hagi.Model.SoftmaxHead
 import Hagi.Model.SoftmaxPerturb
 import Hagi.Model.GatedCEDescent
 import Hagi.Optimization.PLRate
+import Hagi.Optimization.PLRateIdent
 
 /-!
 # Глобальная сходимость лог-линейной head CE при PL

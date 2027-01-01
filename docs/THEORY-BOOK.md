@@ -2613,6 +2613,17 @@ witness: `0.0` vs `1.0`. Попутно: файл без завершающег�
 **`c4_orbit_readout_summary`** — сводка обеих симметрий. Численно: 5000 `z`, `m = 1…8` —
 0 нарушений. `CI: PASS` (10 637 → 10 640 теорем).
 
+**`P2-400` — split `PLRate` (1717 → 743 + 996), часть «IdentSmoothness + NoPL» → `PLRateIdent`.**
+`Hagi/Optimization/PLRate.lean` (743) — «Часть 1/1b» (выпуклость и гладкость `lse`/CE) и
+«Часть 2» (PL). Новый **`Hagi/Optimization/PLRateIdent.lean`** (996) — «Часть 3» (гладкость
+линейной head: `ceSmoothL`, `ceGrad`, `ce_smooth_ident`), «Часть 4» (сублинейная скорость
+O(1/T) без PL, шумовой пол SGD, оптимальный шаг, мини-батч). Тот же namespace
+`Hagi.Optimization.PLRate` ⇒ имена не менялись; B импортирует A. Нюанс: три private-леммы
+(`hasDerivAt_exp_sum_line`, `exp_sum_line_pos`, `grad_line_bounds`) нужны обеим половинам —
+сделаны публичными (DupLint остался 0 групп; `exp_sum_line_pos` не конфликтует с
+`Model.LseLine.exp_sum_line_pos` по namespace; добавлен докстринг). Импорт нового модуля
+получил `Model/CEGlobalConvergence` + `Hagi.lean`. `CI: PASS` (936 модулей, 10 640 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
