@@ -193,4 +193,98 @@ theorem frobXXt_le_frobSq (X : Matrix (Fin m) (Fin n) ℝ) :
   rw [frobXXt, ← Real.sqrt_sq hfs]
   exact Real.sqrt_le_sqrt hsum
 
+
+/-- **Взвешенное Коши–Шварц**: `(Σ a_j |v_j|)² ≤ (Σ a_j)(Σ a_j v_j²)` при `a_j ≥ 0`. -/
+lemma weighted_cs (a : Fin n → ℝ) (v : Fin n → ℝ) (ha : ∀ j, 0 ≤ a j) :
+    (∑ j, a j * |v j|) ^ 2 ≤ (∑ j, a j) * (∑ j, a j * v j ^ 2) := by
+  have h := sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n))
+    (fun j => Real.sqrt (a j)) (fun j => Real.sqrt (a j) * |v j|)
+  have h1 : ∀ j, Real.sqrt (a j) * (Real.sqrt (a j) * |v j|) = a j * |v j| := by
+    intro j
+    rw [← mul_assoc, Real.mul_self_sqrt (ha j)]
+  have h2 : ∀ j, (Real.sqrt (a j) * |v j|) ^ 2 = a j * v j ^ 2 := by
+    intro j
+    rw [mul_pow, Real.sq_sqrt (ha j), sq_abs]
+  have h3 : ∀ j, (Real.sqrt (a j)) ^ 2 = a j := fun j => Real.sq_sqrt (ha j)
+  simp only [h1, h2, h3] at h
+  exact h
+
+/-- **Гёльдер-граница (‖X‖₁‖X‖∞)**: если суммы модулей по строкам ≤ `r` и по столбцам ≤ `c`,
+    то `‖Xv‖² ≤ r·c·‖v‖²`. Это вторая ветка `s_cert = min(1, √(‖X‖₁‖X‖∞), ‖XXᵀ‖_F^{1/2})`. -/
+theorem l2_apply_le_holder (X : Matrix (Fin m) (Fin n) ℝ) (v : Fin n → ℝ)
+    (r c : ℝ) (hr0 : 0 ≤ r) (_hc0 : 0 ≤ c)
+    (hr : ∀ i, ∑ j, |X i j| ≤ r) (hc : ∀ j, ∑ i, |X i j| ≤ c) :
+    (X *ᵥ v) ⬝ᵥ (X *ᵥ v) ≤ r * c * (v ⬝ᵥ v) := by
+  have hstep : ∀ i : Fin m,
+      ((X *ᵥ v) i) ^ 2 ≤ (∑ j, |X i j|) * (∑ j, |X i j| * v j ^ 2) := by
+    intro i
+    have h1 : |(X *ᵥ v) i| ≤ ∑ j, |X i j| * |v j| := by
+      have : (X *ᵥ v) i = ∑ j, X i j * v j := by
+        simp only [Matrix.mulVec, dotProduct]
+      rw [this]
+      calc |∑ j, X i j * v j| ≤ ∑ j, |X i j * v j| := Finset.abs_sum_le_sum_abs _ _
+        _ = ∑ j, |X i j| * |v j| := by
+            exact Finset.sum_congr rfl (fun j _ => abs_mul _ _)
+    have h2 : (∑ j, |X i j| * |v j|) ^ 2 ≤ (∑ j, |X i j|) * (∑ j, |X i j| * v j ^ 2) :=
+      weighted_cs (fun j => |X i j|) v (fun j => abs_nonneg _)
+    have h3 : 0 ≤ ∑ j, |X i j| * |v j| :=
+      Finset.sum_nonneg fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)
+    calc ((X *ᵥ v) i) ^ 2 = |(X *ᵥ v) i| ^ 2 := (sq_abs _).symm
+      _ ≤ (∑ j, |X i j| * |v j|) ^ 2 := by
+          apply sq_le_sq' (by have hnn := abs_nonneg ((X *ᵥ v) i); linarith) h1
+      _ ≤ _ := h2
+  -- суммируем по i
+  have hsum : (X *ᵥ v) ⬝ᵥ (X *ᵥ v)
+      = ∑ i, ((X *ᵥ v) i) ^ 2 := by
+    simp only [dotProduct]
+    exact Finset.sum_congr rfl (fun i _ => by rw [sq])
+  rw [hsum]
+  calc ∑ i, ((X *ᵥ v) i) ^ 2
+      ≤ ∑ i, (∑ j, |X i j|) * (∑ j, |X i j| * v j ^ 2) :=
+        Finset.sum_le_sum fun i _ => hstep i
+    _ ≤ ∑ i, r * (∑ j, |X i j| * v j ^ 2) := by
+        refine Finset.sum_le_sum (fun i _ => ?_)
+        apply mul_le_mul_of_nonneg_right (hr i)
+        exact Finset.sum_nonneg fun j _ => mul_nonneg (abs_nonneg _) (sq_nonneg _)
+    _ = r * ∑ j, (∑ i, |X i j|) * v j ^ 2 := by
+        rw [← Finset.mul_sum]
+        congr 1
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl (fun j _ => ?_)
+        rw [Finset.sum_mul]
+    _ ≤ r * ∑ j, c * v j ^ 2 := by
+        apply mul_le_mul_of_nonneg_left _ hr0
+        refine Finset.sum_le_sum (fun j _ => ?_)
+        exact mul_le_mul_of_nonneg_right (hc j) (sq_nonneg _)
+    _ = r * c * ∑ j, v j ^ 2 := by rw [← Finset.mul_sum, mul_assoc]
+    _ = r * c * (v ⬝ᵥ v) := by
+        congr 1
+        simp only [dotProduct]
+        exact Finset.sum_congr rfl (fun j _ => by rw [sq])
+
+
+/-- **Сводная `s_cert`-граница (v3.3)**: `σ_max(X)² ≤ min(1, ‖X‖₁‖X‖∞, s_cert²)` —
+    при гипотезе нормировки `hone : ‖X v‖² ≤ ‖v‖²` (i.e. `σ_max ≤ 1`). -/
+theorem sCertMin_bound (X : Matrix (Fin m) (Fin n) ℝ) (v : Fin n → ℝ)
+    (r c : ℝ) (hr0 : 0 ≤ r) (hc0 : 0 ≤ c)
+    (hr : ∀ i, ∑ j, |X i j| ≤ r) (hc : ∀ j, ∑ i, |X i j| ≤ c)
+    (hone : (X *ᵥ v) ⬝ᵥ (X *ᵥ v) ≤ 1 * (v ⬝ᵥ v)) :
+    (X *ᵥ v) ⬝ᵥ (X *ᵥ v)
+      ≤ min (min 1 (r * c)) ((sCert X) ^ 2) * (v ⬝ᵥ v) := by
+  have hvv : 0 ≤ v ⬝ᵥ v := by
+    simp only [dotProduct]
+    exact Finset.sum_nonneg fun j _ => mul_self_nonneg _
+  have hhold := l2_apply_le_holder X v r c hr0 hc0 hr hc
+  have hsc := sCert_bound X v
+  have h1 : min (min 1 (r * c)) ((sCert X) ^ 2) ≤ min 1 (r * c) := min_le_left _ _
+  have h2 : min (min 1 (r * c)) ((sCert X) ^ 2) ≤ (sCert X) ^ 2 := min_le_right _ _
+  have hrc : 0 ≤ r * c := mul_nonneg hr0 hc0
+  have hs2 : 0 ≤ (sCert X) ^ 2 := sq_nonneg _
+  rcases le_total (min 1 (r * c)) ((sCert X) ^ 2) with hlt | hlt
+  · rw [min_eq_left hlt]
+    rcases le_total (1 : ℝ) (r * c) with h1c | h1c
+    · rw [min_eq_left h1c]; exact hone
+    · rw [min_eq_right h1c]; exact hhold
+  · rw [min_eq_right hlt]; exact hsc
+
 end Hagi.Optimization.SpectralCert
