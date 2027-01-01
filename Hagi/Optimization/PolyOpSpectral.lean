@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Hagi.Optimization.ZoloZeroOvershoot
 
 /-!
 # PolyOpSpectral — операторная граница многочлена от симметричного оператора
@@ -195,6 +196,101 @@ theorem trace_polyOp_eq_sum (hT : T.IsSymmetric) :
     one_pow, mul_one]
 
 end Trace
+
+section Taylor2
+
+open scoped InnerProductSpace
+
+/-- Коэффициенты Тейлора–2: `p(x) = (15/8)x − (5/4)x³ + (3/8)x⁵` (он же `zoloP 1 x`). -/
+noncomputable def taylor2Coeff : ℕ → ℝ
+  | 0 => 0
+  | 1 => 15 / 8
+  | 3 => -(5 / 4)
+  | 5 => 3 / 8
+  | _ => 0
+
+theorem polyVal_taylor2 (x : ℝ) :
+    polyVal taylor2Coeff 6 x = Hagi.Optimization.Zolo.zoloP 1 x := by
+  simp only [polyVal, taylor2Coeff, Finset.sum_range_succ, Finset.sum_range_zero]
+  simp only [Hagi.Optimization.Zolo.zoloP, Hagi.Optimization.Zolo.zoloA,
+    Hagi.Optimization.Zolo.zoloB, Hagi.Optimization.Zolo.zoloC]
+  norm_num
+  ring
+
+/-- Квадрат нормы ошибки `‖v − P v‖² = Σ_i (1 − p(λ_i))²·⟪b_i, v⟫²`. -/
+theorem polyOp_norm_sub_sq (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (c : ℕ → ℝ) (K : ℕ) (v : EuclideanSpace ℝ (Fin m)) :
+    ‖v - polyOp c T K v‖ ^ 2
+      = ∑ i, ((1 - polyVal c K (hT.eigenvalues finrank_euclideanSpace_fin i)) *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2 := by
+  classical
+  rw [← (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right
+    (v - polyOp c T K v)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_sub_right, inner_polyOp_eigenvector T hT c K v i, Real.norm_eq_abs, sq_abs]
+  ring
+
+/-- **Кубическая ошибка Тейлора–2 на операторе**: для симметричного `T` со спектром в `[0,1]`
+    и любого `δ ≥ sup_i (1 − λ_i)`:
+    `‖v − p(T) v‖² ≤ (5/2)² · δ⁶ · ‖v‖²` (то есть `‖v − p(T)v‖ ≤ (5/2)δ³‖v‖`). -/
+theorem polyOp_taylor2_error (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (δ : ℝ) (hδ : 0 ≤ δ)
+    (hlam0 : ∀ i, 0 ≤ hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam1 : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1)
+    (hδi : ∀ i, 1 - hT.eigenvalues finrank_euclideanSpace_fin i ≤ δ)
+    (v : EuclideanSpace ℝ (Fin m)) :
+    ‖v - polyOp taylor2Coeff T 6 v‖ ^ 2 ≤ (5 / 2 : ℝ) ^ 2 * δ ^ 6 * ‖v‖ ^ 2 := by
+  classical
+  rw [polyOp_norm_sub_sq T hT taylor2Coeff 6 v]
+  have hv : ‖v‖ ^ 2 =
+      ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
+    have := (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right v
+    simpa [sq, mul_comm] using this.symm
+  rw [hv, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  have hp := polyVal_taylor2 (hT.eigenvalues finrank_euclideanSpace_fin i)
+  have hs := Hagi.Optimization.Zolo.zolo_one_error_le
+    (hT.eigenvalues finrank_euclideanSpace_fin i) (hlam0 i) (hlam1 i)
+  -- 1 − p(λ_i) ≤ (5/2)(1−λ_i)³
+  have hle : 1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)
+      ≤ (5 / 2 : ℝ) * (1 - hT.eigenvalues finrank_euclideanSpace_fin i) ^ 3 := by
+    rw [hp]; exact hs
+  have hnn : 0 ≤ 1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i) := by
+    rw [hp]
+    have := Hagi.Optimization.Zolo.zolo_le_one 1 (hT.eigenvalues finrank_euclideanSpace_fin i)
+      (show 0 < (1 : ℝ) by norm_num) (hlam0 i) (hlam1 i)
+    linarith
+  have hcube : (1 - hT.eigenvalues finrank_euclideanSpace_fin i) ^ 3 ≤ δ ^ 3 := by
+    have h0 : 0 ≤ 1 - hT.eigenvalues finrank_euclideanSpace_fin i := by linarith [hlam1 i]
+    exact pow_le_pow_left₀ h0 (hδi i) 3
+  have hbound : 1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)
+      ≤ (5 / 2 : ℝ) * δ ^ 3 := by
+    have : (5 / 2 : ℝ) * (1 - hT.eigenvalues finrank_euclideanSpace_fin i) ^ 3
+        ≤ (5 / 2 : ℝ) * δ ^ 3 := by linarith [hcube]
+    linarith
+  have habs : |(1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)) *
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ|
+      ≤ (5 / 2 : ℝ) * δ ^ 3 *
+        |⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ| := by
+    rw [abs_mul, abs_of_nonneg hnn]
+    exact mul_le_mul_of_nonneg_right hbound (abs_nonneg _)
+  have hsq : ((1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)) *
+      ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2
+      ≤ ((5 / 2 : ℝ) * δ ^ 3 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2 := by
+    rw [← sq_abs ((1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)) * _),
+      ← sq_abs ((5 / 2 : ℝ) * δ ^ 3 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ)]
+    have hpow := pow_le_pow_left₀ (abs_nonneg _) habs 2
+    have hrhs : |(5 / 2 : ℝ) * δ ^ 3 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ|
+        = (5 / 2 : ℝ) * δ ^ 3 * |⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ| := by
+      rw [abs_mul, abs_of_nonneg (by positivity : (0:ℝ) ≤ (5 / 2 : ℝ) * δ ^ 3)]
+    rw [hrhs]; exact hpow
+  calc ((1 - polyVal taylor2Coeff 6 (hT.eigenvalues finrank_euclideanSpace_fin i)) *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2
+      ≤ ((5 / 2 : ℝ) * δ ^ 3 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2 := hsq
+    _ = (5 / 2 : ℝ) ^ 2 * δ ^ 6 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
+        ring
+
+end Taylor2
 
 end Hagi.Optimization.PolyOpSpectral
 namespace Hagi.Optimization.GershgorinRayleigh
