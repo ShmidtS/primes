@@ -290,6 +290,154 @@ theorem polyOp_taylor2_error (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (
     _ = (5 / 2 : ℝ) ^ 2 * δ ^ 6 * ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
         ring
 
+/-- Многочлен от оператора на собственном векторе: `T w = μ w ⇒ polyOp c T K w = p(μ) w`. -/
+theorem polyOp_apply_eigenvector (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (c : ℕ → ℝ)
+    (K : ℕ) (w : EuclideanSpace ℝ (Fin m)) (μ : ℝ) (hw : T w = μ • w) :
+    polyOp c T K w = polyVal c K μ • w := by
+  have hpow : ∀ k, (T ^ k) w = μ ^ k • w := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ, Module.End.mul_apply, hw, map_smul, ih, smul_smul, pow_succ, mul_comm]
+  unfold polyOp polyVal
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, hpow, smul_smul]
+  rw [← Finset.sum_smul]
+
+/-- Итерация Тейлора–2 на операторе: `T_{k+1} = p(T_k)`, `p = p_{Тейлор-2}`. -/
+noncomputable def taylor2Iter (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) :
+    ℕ → Module.End ℝ (EuclideanSpace ℝ (Fin m))
+  | 0 => T
+  | k + 1 => polyOp taylor2Coeff (taylor2Iter T k) 6
+
+theorem taylor2Iter_isSymmetric (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) : ∀ k, (taylor2Iter T k).IsSymmetric := by
+  intro k
+  induction k with
+  | zero => exact hT
+  | succ k ih => exact polyOp_isSymmetric _ taylor2Coeff 6 ih
+
+/-- Собственные значения итерации: `T_k b_i = p^k(λ_i) b_i`. -/
+theorem taylor2Iter_eigen (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (k : ℕ) (i : Fin m) :
+    taylor2Iter T k (hT.eigenvectorBasis finrank_euclideanSpace_fin i)
+      = Hagi.Optimization.Zolo.zoloIter 1 k
+          (hT.eigenvalues finrank_euclideanSpace_fin i) •
+        hT.eigenvectorBasis finrank_euclideanSpace_fin i := by
+  induction k with
+  | zero => simp [taylor2Iter, Hagi.Optimization.Zolo.zoloIter]
+  | succ k ih =>
+    have hev : taylor2Iter T (k + 1) = polyOp taylor2Coeff (taylor2Iter T k) 6 := rfl
+    rw [hev, polyOp_apply_eigenvector (taylor2Iter T k) taylor2Coeff 6 _ _ ih,
+      polyVal_taylor2]
+    rfl
+
+
+/-- Коэффициент кубической рекурсии ошибки: `c₀ = 1`, `c_{k+1} = (5/2)·cₖ³`. -/
+noncomputable def taylor2Coef : ℕ → ℝ
+  | 0 => 1
+  | k + 1 => (5 / 2 : ℝ) * (taylor2Coef k) ^ 3
+
+/-- Коэффициенты рекурсии неотрицательны. -/
+theorem taylor2Coef_nonneg (k : ℕ) : 0 ≤ taylor2Coef k := by
+  induction k with
+  | zero => simp [taylor2Coef]
+  | succ k ih => simp only [taylor2Coef]; positivity
+
+/-- **Рекурсия ошибки по шагам**: из `1 − x ≤ δ` и `x ∈ [0,1]` —
+    `1 − p^k(x) ≤ cₖ·δ^{3^k}` (кубическое усиление на каждом шаге). -/
+theorem zolo_one_error_iter_pow (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (δ : ℝ) (hδ : 1 - x ≤ δ) :
+    ∀ k, 1 - Hagi.Optimization.Zolo.zoloIter 1 k x ≤ taylor2Coef k * δ ^ (3 ^ k) := by
+  intro k
+  induction k with
+  | zero => simpa [taylor2Coef, Hagi.Optimization.Zolo.zoloIter] using hδ
+  | succ k ih =>
+    have hmem := Hagi.Optimization.Zolo.zoloIter_mem 1 (by norm_num : (0:ℝ) < 1)
+      (fun y hy0 hy1 => Hagi.Optimization.Zolo.zolo_one_nonneg y hy0 hy1) k x hx0 hx1
+    have hstep := Hagi.Optimization.Zolo.zolo_one_error_iter_le x hx0 hx1 k
+    have ih0 : 0 ≤ 1 - Hagi.Optimization.Zolo.zoloIter 1 k x := by linarith [hmem.2]
+    calc 1 - Hagi.Optimization.Zolo.zoloIter 1 (k + 1) x
+        ≤ (5 / 2 : ℝ) * (1 - Hagi.Optimization.Zolo.zoloIter 1 k x) ^ 3 := hstep
+      _ ≤ (5 / 2 : ℝ) * (taylor2Coef k * δ ^ (3 ^ k)) ^ 3 := by
+          exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ ih0 ih 3) (by norm_num)
+      _ = taylor2Coef (k + 1) * δ ^ (3 ^ (k + 1)) := by
+          simp only [taylor2Coef]
+          rw [mul_pow, ← pow_mul, ← pow_succ]
+          ring
+
+/-- `⟪b_i, T_k v⟫ = p^k(λ_i)·⟪b_i, v⟫` (симметрия итерации). -/
+theorem inner_taylor2Iter (T : Module.End ℝ (EuclideanSpace ℝ (Fin m))) (hT : T.IsSymmetric)
+    (k : ℕ) (v : EuclideanSpace ℝ (Fin m)) (i : Fin m) :
+    ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, taylor2Iter T k v⟫_ℝ
+      = Hagi.Optimization.Zolo.zoloIter 1 k (hT.eigenvalues finrank_euclideanSpace_fin i) *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ := by
+  have hsym := taylor2Iter_isSymmetric T hT k
+  rw [← hsym _ _]
+  rw [taylor2Iter_eigen T hT k i, inner_smul_left]
+  simp
+
+/-- **Квадрат нормы ошибки итерации**: `‖v − T_k v‖² = Σ_i (1 − p^k(λ_i))²·⟪b_i, v⟫²`. -/
+theorem taylor2Iter_norm_sub_sq (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) (k : ℕ) (v : EuclideanSpace ℝ (Fin m)) :
+    ‖v - taylor2Iter T k v‖ ^ 2
+      = ∑ i, ((1 - Hagi.Optimization.Zolo.zoloIter 1 k
+            (hT.eigenvalues finrank_euclideanSpace_fin i)) *
+          ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ) ^ 2 := by
+  classical
+  rw [← (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right
+    (v - taylor2Iter T k v)]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [inner_sub_right, inner_taylor2Iter T hT k v i, Real.norm_eq_abs, sq_abs]
+  ring
+
+/-- **Ошибка итерации кубически мала**: при спектре в `[0,1]` и `δ ≥ sup_i (1 − λ_i)` —
+    `‖v − T_k v‖² ≤ cₖ²·δ^{2·3^k}·‖v‖²`. -/
+theorem taylor2Iter_error (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) (δ : ℝ) (hδ : 0 ≤ δ)
+    (hlam0 : ∀ i, 0 ≤ hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam1 : ∀ i, hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1)
+    (hδi : ∀ i, 1 - hT.eigenvalues finrank_euclideanSpace_fin i ≤ δ)
+    (k : ℕ) (v : EuclideanSpace ℝ (Fin m)) :
+    ‖v - taylor2Iter T k v‖ ^ 2
+      ≤ (taylor2Coef k) ^ 2 * δ ^ (2 * 3 ^ k) * ‖v‖ ^ 2 := by
+  classical
+  rw [taylor2Iter_norm_sub_sq T hT k v]
+  have hv : ‖v‖ ^ 2 =
+      ∑ i, ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ ^ 2 := by
+    have := (hT.eigenvectorBasis finrank_euclideanSpace_fin).sum_sq_norm_inner_right v
+    simpa [sq, mul_comm] using this.symm
+  rw [hv, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  set a := ⟪hT.eigenvectorBasis finrank_euclideanSpace_fin i, v⟫_ℝ
+  have hp := zolo_one_error_iter_pow (hT.eigenvalues finrank_euclideanSpace_fin i)
+    (hlam0 i) (hlam1 i) δ (hδi i) k
+  have hnn : 0 ≤ 1 - Hagi.Optimization.Zolo.zoloIter 1 k
+      (hT.eigenvalues finrank_euclideanSpace_fin i) := by
+    have hmem := Hagi.Optimization.Zolo.zoloIter_mem 1 (by norm_num : (0:ℝ) < 1)
+      (fun y hy0 hy1 => Hagi.Optimization.Zolo.zolo_one_nonneg y hy0 hy1) k
+      (hT.eigenvalues finrank_euclideanSpace_fin i) (hlam0 i) (hlam1 i)
+    linarith [hmem.2]
+  have hB : 0 ≤ taylor2Coef k * δ ^ (3 ^ k) := by
+    have hc := taylor2Coef_nonneg k
+    positivity
+  have hs : ((1 - Hagi.Optimization.Zolo.zoloIter 1 k
+      (hT.eigenvalues finrank_euclideanSpace_fin i)) * a) ^ 2
+      ≤ ((taylor2Coef k * δ ^ (3 ^ k)) * a) ^ 2 := by
+    have h1 : |(1 - Hagi.Optimization.Zolo.zoloIter 1 k
+        (hT.eigenvalues finrank_euclideanSpace_fin i)) * a|
+        ≤ |(taylor2Coef k * δ ^ (3 ^ k)) * a| := by
+      rw [abs_mul, abs_mul, abs_of_nonneg hnn, abs_of_nonneg hB]
+      exact mul_le_mul_of_nonneg_right hp (abs_nonneg a)
+    have h2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+    rwa [sq_abs, sq_abs] at h2
+  calc ((1 - Hagi.Optimization.Zolo.zoloIter 1 k
+          (hT.eigenvalues finrank_euclideanSpace_fin i)) * a) ^ 2
+      ≤ ((taylor2Coef k * δ ^ (3 ^ k)) * a) ^ 2 := hs
+    _ = (taylor2Coef k) ^ 2 * δ ^ (2 * 3 ^ k) * a ^ 2 := by
+        rw [mul_pow, mul_pow, ← pow_mul]
+        ring_nf
+
 end Taylor2
 
 end Hagi.Optimization.PolyOpSpectral
