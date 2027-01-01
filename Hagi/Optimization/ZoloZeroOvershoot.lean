@@ -567,5 +567,44 @@ theorem zolo_ge_one_tendsto (x₀ x : ℝ) (hx0 : 1 ≤ x₀) (hx : 0 < x) (hx1 
   rw [show L = 1 from hLone] at ht
   exact ht
 
+/-- **Кубическая ошибка Тейлора–2**: `1 − p(x) = (1−x)³·(3x²+9x+8)/8`. -/
+theorem zolo_one_error_cubic (x : ℝ) :
+    1 - zoloP 1 x = (1 - x) ^ 3 * (3 * x ^ 2 + 9 * x + 8) / 8 := by
+  unfold zoloP
+  rw [zolo_taylor2.1, zolo_taylor2.2.1, zolo_taylor2.2.2]
+  ring
+
+/-- **Кубическая скорость сходимости**: на `[0,1]` ошибка `e_k = 1 − p^k(x)` даёт
+    `e_{k+1} ≤ (5/2)·e_k³` (`3x²+9x+8 ≤ 20`). -/
+theorem zolo_one_error_le (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    1 - zoloP 1 x ≤ (5 / 2 : ℝ) * (1 - x) ^ 3 := by
+  rw [zolo_one_error_cubic x]
+  have hcub : 0 ≤ (1 - x) ^ 3 := by
+    have : 0 ≤ 1 - x := by linarith
+    positivity
+  have hq : 3 * x ^ 2 + 9 * x + 8 ≤ 20 := by nlinarith [sq_nonneg x]
+  have : (1 - x) ^ 3 * (3 * x ^ 2 + 9 * x + 8) / 8 ≤ (1 - x) ^ 3 * 20 / 8 := by
+    apply div_le_div_of_nonneg_right _ (by norm_num)
+    exact mul_le_mul_of_nonneg_left hq hcub
+  linarith [this]
+
+/-- **Ошибка итерации кубически мала**: `1 − p^{k+1}(x) ≤ (5/2)(1 − p^k(x))³`. -/
+theorem zolo_one_error_iter_le (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (k : ℕ) :
+    1 - zoloIter 1 (k + 1) x ≤ (5 / 2 : ℝ) * (1 - zoloIter 1 k x) ^ 3 := by
+  have hm := zoloIter_mem 1 one_pos (fun y hy0 hy1 => zolo_one_nonneg y hy0 hy1) k x hx0 hx1
+  have : zoloIter 1 (k + 1) x = zoloP 1 (zoloIter 1 k x) := rfl
+  rw [this]
+  exact zolo_one_error_le _ hm.1 hm.2
+
+/-- **Квадратичное сжатие при малой ошибке**: если `1 − x ≤ 2/5`, то
+    `1 − p(x) ≤ (1 − x)²` — ошибка возводится в квадрат. -/
+theorem zolo_one_error_contract (x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hsmall : 1 - x ≤ 2 / 5) :
+    1 - zoloP 1 x ≤ (1 - x) ^ 2 := by
+  have h := zolo_one_error_le x hx0 hx1
+  have e0 : 0 ≤ 1 - x := by linarith
+  have h3 : (5 / 2 : ℝ) * (1 - x) ^ 3 ≤ (1 - x) ^ 2 := by
+    nlinarith [e0, hsmall, sq_nonneg (1 - x)]
+  linarith
+
 end Hagi.Optimization.Zolo
 
