@@ -30,8 +30,20 @@ import Mathlib.Tactic
 `1e−15` на сетке из 1001 точки для `x₀ ∈ {0.37, 0.5, 1, 2}`; **порог неотрицательности**
 `p ≥ 0` — отдельное условие, единственный положительный корень `16x₀³ + 7x₀² − 2x₀ − 1 = 0`
 равен `x₀ ≈ 0.367029487501048`: при `x₀ <` него полином уходит в минус (замер: `x₀ = 0.36` даёт
-`min p = −0.0845`, `x₀ = 0.30` даёт `−1.2407`). **Неотрицательность в Lean здесь не доказана** —
-зафиксирована только верхняя граница и значения в точках; порог проверен численно.
+`min p = −0.0845`, `x₀ = 0.30` даёт `−1.2407`).
+
+Неотрицательность теперь **доказана** (`P2-407`):
+* `zolo_discriminant` — `4·a·c − b² = (16x₀³ + 7x₀² − 2x₀ − 1) / (4x₀⁶(x₀+1)²)` (дискриминант
+  квадратичного по `u = x²` множителя `q(u) = a + b·u + c·u²`, `c > 0`).
+* `zoloP_nonneg_of_threshold` — `16x₀³ + 7x₀² − 2x₀ − 1 ≥ 0 ⇒ p(x) ≥ 0` на `[0,1]`
+  (дополнение до квадрата; при `x₀ = 1` это квинтика Тейлора–2).
+* `zolo_threshold_root_exists` — порог существует и лежит в `(0.36, 0.37)` (IVT).
+* `zolo_threshold_unique_pos` — он **единственный** положительный корень кубика.
+* `zoloIterStep_mem` / `zoloIterStep_dec` — шаг `x ↦ x·p(x)` остаётся в `[0,1]` и не
+  увеличивает `x`;
+* `zoloIter` / `zoloIter_mem` / `zoloIter_antitone` — **промежуточные итерации** (P0.3):
+  при `p ≥ 0` на `[0,1]` вся траектория лежит в `[0,1]` и монотонно убывает — переброса нет ни на
+  одном шаге.
 -/
 
 namespace Hagi.Optimization.Zolo
@@ -110,6 +122,171 @@ theorem zolo_taylor2 :
   · unfold zoloA; norm_num
   · unfold zoloB; norm_num
   · unfold zoloC; norm_num
+
+
+/-- **Дискриминантное тождество**: `4·a·c − b² = (16x₀³ + 7x₀² − 2x₀ − 1) / (4·x₀⁶·(x₀+1)²)`.
+    Порог неотрицательности `p ≥ 0` на `[0,1]` — ровно этот кубик (`p = x·q(x²)`, `q` квадратичен
+    с `c > 0`: `q ≥ 0` всюду ⟺ `4ac ≥ b²`). -/
+theorem zolo_discriminant (x₀ : ℝ) (h : 0 < x₀) :
+    4 * zoloA x₀ * zoloC x₀ - zoloB x₀ ^ 2
+      = (16 * x₀ ^ 3 + 7 * x₀ ^ 2 - 2 * x₀ - 1) / (4 * x₀ ^ 6 * (x₀ + 1) ^ 2) := by
+  have hx₀ : x₀ ≠ 0 := ne_of_gt h
+  have hx₁ : x₀ + 1 ≠ 0 := by positivity
+  unfold zoloA zoloB zoloC
+  field_simp
+  ring
+
+
+/-- **Неотрицательность при пороге**: если кубик `16x₀³+7x₀²−2x₀−1 ≥ 0` (т.е. `x₀ ≥ x₀*`),
+    то `p(x) ≥ 0` на всём `[0,1]`: `p = x·q(x²)`, `q(u) = a + b·u + c·u²` с `c > 0` и
+    дискриминантом `4ac − b² ≥ 0` — дополнение до квадрата. -/
+theorem zoloP_nonneg_of_threshold (x₀ x : ℝ) (h₀ : 0 < x₀)
+    (hth : 0 ≤ 16 * x₀ ^ 3 + 7 * x₀ ^ 2 - 2 * x₀ - 1) (hx : 0 ≤ x) :
+    0 ≤ zoloP x₀ x := by
+  have hc : 0 < zoloC x₀ := by
+    unfold zoloC
+    apply div_pos (by linarith : (0:ℝ) < 2 * x₀ + 1)
+    positivity
+  have hdisc : 0 ≤ 4 * zoloA x₀ * zoloC x₀ - zoloB x₀ ^ 2 := by
+    rw [zolo_discriminant x₀ h₀]
+    exact div_nonneg hth (by positivity)
+  have hcomp : zoloA x₀ + zoloB x₀ * x ^ 2 + zoloC x₀ * x ^ 4
+      = zoloC x₀ * (x ^ 2 + zoloB x₀ / (2 * zoloC x₀)) ^ 2
+        + (4 * zoloA x₀ * zoloC x₀ - zoloB x₀ ^ 2) / (4 * zoloC x₀) := by
+    have hcne : zoloC x₀ ≠ 0 := ne_of_gt hc
+    field_simp
+    ring
+  have hq : 0 ≤ zoloA x₀ + zoloB x₀ * x ^ 2 + zoloC x₀ * x ^ 4 := by
+    rw [hcomp]
+    apply add_nonneg
+    · exact mul_nonneg hc.le (sq_nonneg _)
+    · exact div_nonneg hdisc (by linarith)
+  unfold zoloP
+  exact mul_nonneg hx hq
+
+/-- **Шаг итерации остаётся в `[0,1]`**: если `x ∈ [0,1]` и `p(x) ≥ 0`, то
+    `0 ≤ x·p(x) ≤ 1` (`p ≤ 1` — `zolo_le_one`, безусловно). Шаг `σ_{k+1} = σ_k·p(σ_k)`. -/
+theorem zoloIterStep_mem (x₀ x : ℝ) (h₀ : 0 < x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (hnn : 0 ≤ zoloP x₀ x) :
+    0 ≤ x * zoloP x₀ x ∧ x * zoloP x₀ x ≤ 1 := by
+  have hle := zolo_le_one x₀ x h₀ hx0 hx1
+  constructor
+  · exact mul_nonneg hx0 hnn
+  · calc x * zoloP x₀ x ≤ x * 1 := by
+          exact mul_le_mul_of_nonneg_left hle hx0
+      _ = x := mul_one x
+      _ ≤ 1 := hx1
+
+/-- **Шаг итерации не увеличивает `x`**: `x·p(x) ≤ x` при `x ∈ [0,1]` (из `p ≤ 1`). -/
+theorem zoloIterStep_dec (x₀ x : ℝ) (h₀ : 0 < x₀) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+    x * zoloP x₀ x ≤ x := by
+  have hle := zolo_le_one x₀ x h₀ hx0 hx1
+  calc x * zoloP x₀ x ≤ x * 1 := mul_le_mul_of_nonneg_left hle hx0
+    _ = x := mul_one x
+
+
+/-- Итерация семейства: `zoloIter x₀ k x = f^k(x)`, `f(y) = y·p(y)`. -/
+noncomputable def zoloIter (x₀ : ℝ) : ℕ → ℝ → ℝ
+  | 0, x => x
+  | k + 1, x => zoloIter x₀ k x * zoloP x₀ (zoloIter x₀ k x)
+
+/-- **Итерация остаётся в `[0,1]`** (при `p ≥ 0` на `[0,1]`): по индукции. -/
+theorem zoloIter_mem (x₀ : ℝ) (h₀ : 0 < x₀)
+    (hnn : ∀ y, 0 ≤ y → y ≤ 1 → 0 ≤ zoloP x₀ y) :
+    ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ 1 →
+      0 ≤ zoloIter x₀ k x ∧ zoloIter x₀ k x ≤ 1 := by
+  intro k
+  induction k with
+  | zero => intro x hx0 hx1; exact ⟨hx0, hx1⟩
+  | succ k ih =>
+    intro x hx0 hx1
+    have h := ih x hx0 hx1
+    exact zoloIterStep_mem x₀ (zoloIter x₀ k x) h₀ h.1 h.2 (hnn _ h.1 h.2)
+
+/-- **Итерация монотонно убывает**: `zoloIter k+1 x ≤ zoloIter k x` (`p ≤ 1` безусловно). -/
+theorem zoloIter_antitone (x₀ : ℝ) (h₀ : 0 < x₀)
+    (hnn : ∀ y, 0 ≤ y → y ≤ 1 → 0 ≤ zoloP x₀ y) :
+    ∀ (k : ℕ) (x : ℝ), 0 ≤ x → x ≤ 1 →
+      zoloIter x₀ (k + 1) x ≤ zoloIter x₀ k x := by
+  intro k
+  induction k with
+  | zero =>
+    intro x hx0 hx1
+    exact zoloIterStep_dec x₀ x h₀ hx0 hx1
+  | succ k ih =>
+    intro x hx0 hx1
+    have hm := zoloIter_mem x₀ h₀ hnn (k + 1) x hx0 hx1
+    exact zoloIterStep_dec x₀ (zoloIter x₀ (k + 1) x) h₀ hm.1 hm.2
+
+/-- **Порог `x₀*` существует**: кубик `16t³ + 7t² − 2t − 1` имеет корень в `(0.36, 0.37)` (IVT). -/
+theorem zolo_threshold_root_exists :
+    ∃ t : ℝ, 0.36 < t ∧ t < 0.37 ∧ 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 = 0 := by
+  set f : ℝ → ℝ := fun t => 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 with hf
+  have hcont : Continuous f := by
+    have : f = fun t => 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 := hf
+    rw [this]
+    fun_prop
+  have h1 : f 0.36 < 0 := by
+    rw [hf]; norm_num
+  have h2 : 0 < f 0.37 := by
+    rw [hf]; norm_num
+  have hmem : (0 : ℝ) ∈ Set.Icc (f 0.36) (f 0.37) := ⟨by linarith, by linarith⟩
+  have hiv := intermediate_value_Icc (show (0.36 : ℝ) ≤ 0.37 by norm_num)
+    hcont.continuousOn hmem
+  obtain ⟨c, hc, hfc⟩ := hiv
+  refine ⟨c, ?_, ?_, hfc⟩
+  · have : c ≠ 0.36 := by
+      intro h; rw [h] at hfc; linarith
+    apply lt_of_le_of_ne hc.1
+    intro h; exact this h.symm
+  · have : c ≠ 0.37 := by
+      intro h; rw [h] at hfc; linarith
+    exact lt_of_le_of_ne hc.2 this
+
+/-- **Порог — единственный положительный корень**: любой положительный `t` с `f t = 0` лежит
+    в `(0.36, 0.37)`. На `(0, 0.11]` имеем `f < 0`, а на `[0.11, ∞)` `f` строго возрастает. -/
+theorem zolo_threshold_unique_pos :
+    ∀ t : ℝ, 0 < t → 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 = 0 → 0.36 < t ∧ t < 0.37 := by
+  intro t ht hf0
+  have hlow : 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 = 0 → ¬ (t ≤ 0.11) := by
+    intro _ hle
+    have hbound : 16 * t ^ 3 + 7 * t ^ 2 - 2 * t - 1 ≤ 8.76 * t ^ 2 - 2 * t - 1 := by
+      have h3 : 16 * t ^ 3 ≤ 16 * t ^ 2 * 0.11 := by
+        have ht0 : 0 ≤ t ^ 2 := sq_nonneg t
+        have := mul_le_mul_of_nonneg_left hle ht0
+        nlinarith
+      linarith
+    have hq : 8.76 * t ^ 2 - 2 * t - 1 ≤ 8.76 * 0.11 ^ 2 - 0 - 1 := by
+      have : t ^ 2 ≤ 0.11 ^ 2 := by
+        have h0 : 0 ≤ t := le_of_lt ht
+        nlinarith
+      nlinarith
+    linarith [hf0]
+  have hlo : 0.11 < t := by
+    by_contra hle
+    exact hlow hf0 (le_of_not_gt hle)
+  -- на [0.11, ∞) f строго возрастает (f' = 48t² + 14t − 2 > 0)
+  have hmono : ∀ a b : ℝ, 0.11 ≤ a → a < b → 16 * a ^ 3 + 7 * a ^ 2 - 2 * a - 1
+      < 16 * b ^ 3 + 7 * b ^ 2 - 2 * b - 1 := by
+    intro a b ha hab
+    have hd : 0 < b - a := by linarith
+    have hfact : (16 * b ^ 3 + 7 * b ^ 2 - 2 * b - 1) - (16 * a ^ 3 + 7 * a ^ 2 - 2 * a - 1)
+        = (b - a) * (16 * (b ^ 2 + b * a + a ^ 2) + 7 * (b + a) - 2) := by ring
+    have hpos : 0 < 16 * (b ^ 2 + b * a + a ^ 2) + 7 * (b + a) - 2 := by
+      have h1 : 0 ≤ b * a := by nlinarith
+      have h2 : 0.11 ^ 2 ≤ a ^ 2 := by nlinarith
+      have h3 : 0 ≤ b ^ 2 := sq_nonneg b
+      nlinarith
+    have : 0 < (b - a) * (16 * (b ^ 2 + b * a + a ^ 2) + 7 * (b + a) - 2) := mul_pos hd hpos
+    linarith
+  obtain ⟨c, hc1, hc2, hc0⟩ := zolo_threshold_root_exists
+  have htge : 0.11 ≤ t := le_of_lt hlo
+  have heq : t = c := by
+    rcases lt_trichotomy t c with hlt | heq | hgt
+    · have := hmono t c htge hlt; linarith
+    · exact heq
+    · have := hmono c t (by linarith) hgt; linarith
+  rw [heq]; exact ⟨hc1, hc2⟩
 
 end Hagi.Optimization.Zolo
 
