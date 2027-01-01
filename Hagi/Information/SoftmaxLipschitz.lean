@@ -171,4 +171,127 @@ theorem softDef_l2_lipschitz {k : Type*} [Fintype k] [Nonempty k] (a b : k → �
       ≤ (∑ i, |softDef a i - softDef b i|) ^ 2 := sum_sq_le_sum_abs_sq _
     _ ≤ (2 * (Real.exp (2 * d) - 1)) ^ 2 :=
         sq_le_sq₀ (Finset.sum_nonneg fun i _ => abs_nonneg _) hR |>.mpr h1
+
+variable {d : ℕ}
+
+/-- Дисперсия `Var_p(u) = Σ p u² − (Σ p u)²` ≤ `(M−m)²/4` при `m ≤ u i ≤ M`, `Σ p = 1`. -/
+theorem var_le_range_sq (p u : Fin d → ℝ) (hp0 : ∀ i, 0 ≤ p i) (hpsum : ∑ i, p i = 1)
+    (M m : ℝ) (hm : ∀ i, m ≤ u i) (hM : ∀ i, u i ≤ M) :
+    (∑ i, p i * u i ^ 2) - (∑ i, p i * u i) ^ 2 ≤ (M - m) ^ 2 / 4 := by
+  have hex : ∃ i : Fin d, 0 < p i := by
+    by_contra h
+    push_neg at h
+    have : ∑ i, p i ≤ 0 := Finset.sum_nonpos fun i _ => h i
+    linarith
+  obtain ⟨i0, hi0⟩ := hex
+  set c := ∑ i, p i * u i with hc
+  set t := (M + m) / 2 with ht
+  set r := (M - m) / 2 with hr
+  have hr0 : 0 ≤ r := by
+    have hle : m ≤ M := le_trans (hm i0) (hM i0)
+    rw [hr]; linarith
+  have h1 : ∀ i, (u i - t) ^ 2 ≤ r ^ 2 := by
+    intro i
+    have hlo : t - r ≤ u i := by
+      have : t - r = m := by rw [ht, hr]; ring
+      rw [this]; exact hm i
+    have hhi : u i ≤ t + r := by
+      have : t + r = M := by rw [ht, hr]; ring
+      rw [this]; exact hM i
+    have ha : |u i - t| ≤ r := abs_le.mpr ⟨by linarith, by linarith⟩
+    have ha2 := pow_le_pow_left₀ (abs_nonneg (u i - t)) ha 2
+    rwa [sq_abs] at ha2
+  have hsum_bd : ∑ i, p i * (u i - t) ^ 2 ≤ r ^ 2 := by
+    calc ∑ i, p i * (u i - t) ^ 2 ≤ ∑ i, p i * r ^ 2 :=
+          Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h1 i) (hp0 i)
+      _ = (∑ i, p i) * r ^ 2 := by rw [← Finset.sum_mul]
+      _ = r ^ 2 := by rw [hpsum, one_mul]
+  -- тождество: Var = Σ p (u−t)² − (c−t)²
+  have hid : (∑ i, p i * u i ^ 2) - c ^ 2
+      = ∑ i, p i * (u i - t) ^ 2 - (c - t) ^ 2 := by
+    have h1' : ∑ i, p i * (u i - t) ^ 2
+        = ∑ i, p i * u i ^ 2 - 2 * t * c + t ^ 2 := by
+      have : ∀ i, p i * (u i - t) ^ 2 = p i * u i ^ 2 - 2 * t * (p i * u i) + t ^ 2 * p i := by
+        intro i; ring
+      calc ∑ i, p i * (u i - t) ^ 2
+          = ∑ i, (p i * u i ^ 2 - 2 * t * (p i * u i) + t ^ 2 * p i) :=
+            Finset.sum_congr rfl fun i _ => this i
+        _ = ∑ i, p i * u i ^ 2 - ∑ i, 2 * t * (p i * u i) + ∑ i, t ^ 2 * p i := by
+            rw [Finset.sum_add_distrib, Finset.sum_sub_distrib]
+        _ = ∑ i, p i * u i ^ 2 - 2 * t * c + t ^ 2 := by
+            rw [← Finset.mul_sum, ← Finset.mul_sum, hc, hpsum, mul_one]
+    rw [h1']
+    ring
+  rw [hid]
+  rw [show (M - m) ^ 2 / 4 = r ^ 2 by rw [hr]; ring]
+  linarith [hsum_bd, sq_nonneg (c - t)]
+
+/-- Диапазон значений `u` ограничен `√(2‖u‖²)`: при достижимых `M ≥ u i ≥ m` —
+`(M − m)² ≤ 2·Σ u²`. -/
+theorem sq_range_le_two_sum (u : Fin d → ℝ) (M m : ℝ)
+    (hM : ∀ i, u i ≤ M) (hm : ∀ i, m ≤ u i)
+    (hMmem : ∃ i, u i = M) (hmmem : ∃ i, u i = m) :
+    (M - m) ^ 2 ≤ 2 * ∑ i, u i ^ 2 := by
+  obtain ⟨i, hi⟩ := hMmem
+  obtain ⟨j, hj⟩ := hmmem
+  have hM2 : M ^ 2 ≤ ∑ k, u k ^ 2 := by
+    rw [← hi]; exact Finset.single_le_sum (fun k _ => sq_nonneg (u k)) (Finset.mem_univ i)
+  have hm2 : m ^ 2 ≤ ∑ k, u k ^ 2 := by
+    rw [← hj]; exact Finset.single_le_sum (fun k _ => sq_nonneg (u k)) (Finset.mem_univ j)
+  have hord : m ≤ M := le_trans (hm i) (hM i)
+  by_cases hm0 : 0 ≤ m
+  · have h1 : M - m ≤ M := by linarith
+    have h2 : 0 ≤ M - m := by linarith
+    nlinarith [hM2, h1, h2, sq_nonneg (M - m)]
+  · by_cases hM0 : M ≤ 0
+    · have h1 : M - m ≤ -m := by linarith
+      have h2 : 0 ≤ M - m := by linarith
+      have h3 : (-m) ^ 2 = m ^ 2 := by ring
+      nlinarith [hm2, h1, h2, sq_nonneg (M - m)]
+    · push_neg at hm0 hM0
+      by_cases hij : i = j
+      · subst hij
+        have hEq : M = m := hi.symm.trans hj
+        rw [hEq, sub_self]
+        have hnn : 0 ≤ ∑ k, u k ^ 2 := Finset.sum_nonneg fun k _ => sq_nonneg (u k)
+        nlinarith [hnn]
+      · have hsum2 : M ^ 2 + m ^ 2 ≤ ∑ k, u k ^ 2 := by
+          have hsub : ({i, j} : Finset (Fin d)) ⊆ Finset.univ := by simp
+          have hle := Finset.sum_le_sum_of_subset_of_nonneg hsub
+            (fun k _ _ => sq_nonneg (u k))
+          rw [Finset.sum_pair hij] at hle
+          rw [← hi, ← hj]
+          exact hle
+        nlinarith [hsum2, sq_nonneg (M + m), sq_nonneg (M - m)]
+
+/-- **Ключевое неравенство ℓ₂-константы softmax**: `Var_p(u) ≤ ½‖u‖²`
+для вероятностного `p`. Вместе с симметрией якобиана `diag p − p pᵀ` даёт `‖J‖ ≤ ½`. -/
+theorem var_le_half_norm_sq (p u : Fin d → ℝ) (hp0 : ∀ i, 0 ≤ p i)
+    (hpsum : ∑ i, p i = 1) :
+    (∑ i, p i * u i ^ 2) - (∑ i, p i * u i) ^ 2 ≤ (1 / 2) * ∑ i, u i ^ 2 := by
+  have hex : ∃ i : Fin d, 0 < p i := by
+    by_contra h
+    push_neg at h
+    have : ∑ i, p i ≤ 0 := Finset.sum_nonpos fun i _ => h i
+    linarith
+  obtain ⟨i0, hi0⟩ := hex
+  have hne : (Finset.univ : Finset (Fin d)).Nonempty := ⟨i0, Finset.mem_univ _⟩
+  obtain ⟨iM, -, hiM⟩ := Finset.exists_max_image Finset.univ u hne
+  obtain ⟨im, -, him⟩ := Finset.exists_min_image Finset.univ u hne
+  have hb : (∑ i, p i * u i ^ 2) - (∑ i, p i * u i) ^ 2 ≤ (u iM - u im) ^ 2 / 4 :=
+    var_le_range_sq p u hp0 hpsum (u iM) (u im)
+      (fun i => him i (Finset.mem_univ _)) (fun i => hiM i (Finset.mem_univ _))
+  have hrange := sq_range_le_two_sum u (u iM) (u im)
+    (fun i => hiM i (Finset.mem_univ _)) (fun i => him i (Finset.mem_univ _))
+    ⟨iM, rfl⟩ ⟨im, rfl⟩
+  linarith [hb, hrange]
+
+/-- **Королларий для softmax**: для `p = softDef z` (вероятность) —
+`Var_p(u) ≤ ½‖u‖²`. Вместе с «якобиан softmax = diag p − p pᵀ» это ядро ℓ₂-константы. -/
+theorem softDef_var_le {d : ℕ} [Nonempty (Fin d)] (z u : Fin d → ℝ) :
+    (∑ i, Hagi.Prelude.softDef z i * u i ^ 2)
+      - (∑ i, Hagi.Prelude.softDef z i * u i) ^ 2 ≤ (1 / 2) * ∑ i, u i ^ 2 :=
+  var_le_half_norm_sq (Hagi.Prelude.softDef z) u
+    (fun i => Hagi.Prelude.softDef_nonneg z i) (Hagi.Prelude.softDef_sum_one z)
+
 end Hagi.Information.SoftmaxLipschitz
