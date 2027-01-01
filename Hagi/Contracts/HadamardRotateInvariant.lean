@@ -223,4 +223,32 @@ theorem cohSq_hadamard_le_of_l1 [Nonempty n] (v : n → ℝ) (H : Matrix n n ℝ
 
 end Coherence
 
+
+/-- **Единый базис обеих стадий (P0.4): после gauge-поворота `D⁻¹H` ошибка двухстадийного
+    квантования равна ошибке весов В ПОВЁРНУТОМ (калиброванном) базисе — без члена
+    несогласования: `X W − (X D⁻¹H)·Ãᵀ = (X D⁻¹H)·(Wᵀ D H − Ã)ᵀ`. Сравни с
+    `two_stage_error_split` (вторая стадия в исходных координатах) — там член
+    `X Q₁ − (XH) Q₁'ᵀ` НЕ сокращается. Обе стадии квантуют один и тот же объект
+    `Wᵀ D H`, поэтому их вклады складываются в `Ã = Ã₁ + Ã₂` без расщепления. -/
+theorem two_stage_gauged_single_basis (m n k : ℕ)
+    (X : Matrix (Fin m) (Fin k) ℝ) (W : Matrix (Fin k) (Fin n) ℝ)
+    (D : Matrix (Fin k) (Fin k) ℝ) (H : Matrix (Fin k) (Fin k) ℝ)
+    (hD : IsUnit D) (hDsymm : Dᵀ = D) (hH : H * Hᵀ = 1)
+    (A : Matrix (Fin n) (Fin k) ℝ) :
+    X * W - (X * D⁻¹ * H) * Aᵀ
+      = (X * D⁻¹ * H) * ((Wᵀ * D * H - A)ᵀ) := by
+  have hexact := fisher_eq_rotate_logits m n k X W D H hD hDsymm hH
+  rw [← hexact, Matrix.transpose_sub, Matrix.mul_sub]
+
+/-- Следствие: в едином базисе стадии аддитивны — `Ã = Ã₁ + Ã₂` даёт ошибку, равную
+    сумме отдельных ошибок в повёрнутом базисе (никакого «несогласования» нет). -/
+theorem two_stage_gauged_additive (m n k : ℕ)
+    (X : Matrix (Fin m) (Fin k) ℝ) (W : Matrix (Fin k) (Fin n) ℝ)
+    (D : Matrix (Fin k) (Fin k) ℝ) (H : Matrix (Fin k) (Fin k) ℝ)
+    (hD : IsUnit D) (hDsymm : Dᵀ = D) (hH : H * Hᵀ = 1)
+    (A₁ A₂ : Matrix (Fin n) (Fin k) ℝ) :
+    X * W - (X * D⁻¹ * H) * (A₁ + A₂)ᵀ
+      = (X * D⁻¹ * H) * ((Wᵀ * D * H - (A₁ + A₂))ᵀ) :=
+  two_stage_gauged_single_basis m n k X W D H hD hDsymm hH (A₁ + A₂)
+
 end Hagi.Contracts.HadamardRotateInvariant
