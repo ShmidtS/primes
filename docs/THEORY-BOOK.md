@@ -2502,6 +2502,18 @@ PriorInit, начало `LowerBound` (мини-макс, `kl_uniform_ge`, `sum_m
 `Theory/StackDepthCond`, `Unified/BypassBoost`) + `Hagi.lean`. `CI: PASS`
 (931 модуль, 10602 теоремы, 3111 defs).
 
+**`P2-391` — split god-file `SafeQP` (1861 → 970 + 891).**
+`Hagi/Step/SafeQP.lean` (970) — спектральный отбор (`Hagi.Spectral`: `OrthProjPair`,
+`proj_residual_identity`, `spectralProj`, хвостовая энергия, бюджет), `SafeQP`,
+`SafeQPComposition`, `StochasticSafeQP` (минибатч-градиенты). Новый
+**`Hagi/Step/SafeQPAdaptive.lean`** (891) — `AdaptiveSafeQP` (ε-сеть `latticeNet`,
+`latticeNet_covers`, `adaptive_net_concentration`), `SubspaceSafeQP`, метрический SafeQP и
+KLS-SafeQP. Разрез на границе документов (после `end Hagi` перед `# AdaptiveSafeQP`);
+блоки B несут свои `open`; namespace `Hagi.Step`/`Hagi.Spectral` сохранены ⇒ имена не
+менялись; импортёров править не пришлось. Обновлён `scripts/assumptions.lock`
+(AssumptionScan: h_emp 35→36 файлов, 99→103 идентификатора — сканируются и docstring-упоминания).
+`CI: PASS` (932 модуля, 10602 теоремы, 3111 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

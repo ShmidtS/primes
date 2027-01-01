@@ -56,6 +56,7 @@ import Hagi.Data.Distill
 import Hagi.Data.DistillRecursion
 import Hagi.Data.InfoNCE
 import Hagi.Step.SafeQP
+import Hagi.Step.SafeQPAdaptive
 import Hagi.Step.ProjectionDescent
 import Hagi.Step.SafeQPStep
 import Hagi.Step.Dominate
