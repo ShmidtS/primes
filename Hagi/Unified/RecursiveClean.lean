@@ -2,6 +2,7 @@
 Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Probability.FannesPinsker
+import Hagi.Unified.FannesComplete
 
 /-!
 # «Neural Networks Are Already Clean» — рекурсивное обобщение

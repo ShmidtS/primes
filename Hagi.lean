@@ -121,6 +121,7 @@ import Hagi.Learning.HRCN
 import Hagi.Learning.FOOF
 import Hagi.Learning.TernaryPert
 import Hagi.Probability.FannesPinsker
+import Hagi.Unified.FannesComplete
 import Hagi.Learning.SoftRouterMix
 import Hagi.Contracts.ContinualForgetting
 import Hagi.Learning.EpochTradeoff

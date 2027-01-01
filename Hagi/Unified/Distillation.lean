@@ -1,4 +1,5 @@
 import Hagi.Probability.FannesPinsker
+import Hagi.Unified.FannesComplete
 
 /-!
 # Дистилляция знаний: температурный информационный диал

@@ -2514,6 +2514,22 @@ KLS-SafeQP. Разрез на границе документов (после `e
 (AssumptionScan: h_emp 35→36 файлов, 99→103 идентификатора — сканируются и docstring-упоминания).
 `CI: PASS` (932 модуля, 10602 теоремы, 3111 defs).
 
+**`P2-392` — split `FannesPinsker` (1857 → 1171 + 704) с переносом Fannes-части в `Hagi/Unified`.**
+Первый разрез (Pinsker → новый `Probability/PinskerTV.lean`) **упал на NsLint**: остаток
+`FannesPinsker.lean` объявлял только `Hagi.Unified*` и перестал объявлять `Hagi.Probability`
+→ новое нарушение (baseline сжимается). Решение: Fannes-часть (namespace `Hagi.Unified`,
+`Hagi.Unified.InfoCanonical`, `Hagi.Unified.NernstFannes`; строки 1–704) вынесена в
+**`Hagi/Unified/FannesComplete.lean`** (слой 6, папка совпадает с namespace; импорт
+`Probability.*` (2) разрешён), а `Hagi/Probability/FannesPinsker.lean` (1171) сохранил
+`namespace Hagi.Probability` → проходит NsLint. Content Fannes-части: `zs_kl`,
+`mix_entropy_upper/lower`, `fanes_unconditional`, `shannon_eq_entDef`, `fanes_entDef`,
+`dirac`, `nernst_fannes`, `gibbs_nernst`; Pinsker-часть: `tv_le_pos_part_kl`,
+`bhattacharyya_cauchy`, `pinsker_sqrt_kl`, `tv_dual_abs`, `pac_chernoff_events` и хвост
+`Hagi.Information` (`pinsker4_fin`, `gen_pair_bound`, `cmi_iteration`). Импорт нового модуля
+добавлен `Unified/Distillation`, `Unified/RecursiveClean`, `Hagi.lean`. Транзиентный
+`std::bad_alloc` при полной сборке не связан с правками (повтор прошёл). `CI: PASS`
+(933 модуля, 10602 теоремы, 3111 defs, NsLint 24/24, LayerLint ✓).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
