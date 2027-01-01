@@ -355,4 +355,47 @@ theorem quad_form_second_moment (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
   simp_rw [hrow, Finset.sum_add_distrib]
   rw [← Finset.sum_mul, mul_comm, pow_two]
 
+
+/-- **Первый момент квадратичной формы Радемахера: среднее равно следу.**
+    `Σ_c Σ_i Σ_j A i j·εᵢ(c)εⱼ(c) = 2^k · tr A`: по второму моменту знаков
+    (`sum_sgnc_mul_sgnc`) остаётся только диагональ. -/
+theorem quad_form_first_moment (A : Fin k → Fin k → ℝ) :
+    (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j))
+      = (2 : ℝ) ^ k * ∑ i, A i i := by
+  calc (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j))
+      = ∑ i, ∑ j, A i j * ∑ c : Fin k → ZMod 2, (sgnc c i * sgnc c j) := by
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_comm]
+        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun c _ => by ring
+    _ = ∑ i, ∑ j, A i j * (if i = j then (2 : ℝ) ^ k else 0) := by
+        simp only [sum_sgnc_mul_sgnc]
+    _ = (2 : ℝ) ^ k * ∑ i, A i i := by
+        have hrow : ∀ i : Fin k,
+            (∑ j, A i j * (if i = j then (2 : ℝ) ^ k else 0)) = (2 : ℝ) ^ k * A i i := by
+          intro i
+          rw [Finset.sum_eq_single i]
+          · simp [mul_comm]
+          · intro j _ hji
+            have hne : ¬ (i = j) := fun h => hji h.symm
+            simp [hne]
+          · intro hi
+            exact absurd (Finset.mem_univ i) hi
+        simp only [hrow, Finset.mul_sum]
+
+/-- **Точная дисперсия квадратичной формы Радемахера** (закрывает O8 по этой части).
+    `Var(X) = E[X²] − (E X)² = Σ_{i≠j} (A i j² + A i j·A j i)`; для симметричной `A` —
+    `2·Σ_{i≠j} A i j²`. Следует из `quad_form_second_moment` и `quad_form_first_moment`. -/
+theorem quad_form_variance (A : Fin k → Fin k → ℝ) (hk : k ≠ 0) :
+    (∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j) ^ 2) / (2 : ℝ) ^ k
+      - ((∑ c : Fin k → ZMod 2, (∑ i, ∑ j, A i j * sgnc c i * sgnc c j)) / (2 : ℝ) ^ k) ^ 2
+      = ∑ i, ∑ j ∈ Finset.univ.erase i, (A i j * A i j + A i j * A j i) := by
+  have hpow : (2 : ℝ) ^ k ≠ 0 := by positivity
+  rw [quad_form_second_moment A hk, quad_form_first_moment A]
+  field_simp
+  ring
+
+
 end Hagi.Probability
