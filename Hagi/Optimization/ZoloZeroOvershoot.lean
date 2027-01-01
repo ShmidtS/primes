@@ -391,5 +391,76 @@ theorem zolo_half_fixed_lt_one : Real.sqrt (5 / 8) < 1 := by
 theorem zolo_half_fixed_pos : 0 < Real.sqrt (5 / 8) :=
   Real.sqrt_pos.mpr (by norm_num)
 
+/-- Производная `zoloP x₀` в точке `1` равна `a + 3b + 5c`. -/
+theorem zoloP_hasDerivAt_one (x₀ : ℝ) :
+    HasDerivAt (zoloP x₀) (zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀) 1 := by
+  have hfun : (fun x => zoloP x₀ x)
+      = fun x : ℝ => zoloA x₀ * x + zoloB x₀ * x ^ 3 + zoloC x₀ * x ^ 5 := by
+    funext x
+    unfold zoloP
+    ring
+  change HasDerivAt (fun x : ℝ => zoloP x₀ x)
+    (zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀) 1
+  rw [hfun]
+  have h1 : HasDerivAt (fun x : ℝ => zoloA x₀ * x) (zoloA x₀) 1 := by
+    simpa using (hasDerivAt_id (1 : ℝ)).const_mul (zoloA x₀)
+  have h3 : HasDerivAt (fun x : ℝ => zoloB x₀ * x ^ 3) (zoloB x₀ * (3 * (1 : ℝ) ^ 2)) 1 :=
+    (hasDerivAt_pow 3 (1 : ℝ)).const_mul (zoloB x₀)
+  have h5 : HasDerivAt (fun x : ℝ => zoloC x₀ * x ^ 5) (zoloC x₀ * (5 * (1 : ℝ) ^ 4)) 1 :=
+    (hasDerivAt_pow 5 (1 : ℝ)).const_mul (zoloC x₀)
+  have h := (h1.add h3).add h5
+  have h' := h
+  have hfuneq : (((fun x : ℝ => zoloA x₀ * x) + fun x : ℝ => zoloB x₀ * x ^ 3)
+      + fun x : ℝ => zoloC x₀ * x ^ 5)
+      = fun x : ℝ => zoloA x₀ * x + zoloB x₀ * x ^ 3 + zoloC x₀ * x ^ 5 := by
+    funext x; simp [Pi.add_apply]
+  rw [hfuneq] at h' 
+  have hval : zoloA x₀ + zoloB x₀ * (3 * 1 ^ 2) + zoloC x₀ * (5 * 1 ^ 4)
+      = zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ := by ring
+  rw [hval] at h'
+  exact h' 
+
+/-- **Наклон в 1**: `p'(1) = (x₀−1)²·(x₀³+4x₀²+4x₀+1) / (x₀³(x₀+1)²) ≥ 0`,
+    и равен нулю **только** при `x₀ = 1` (суперпритягивающая 1); при `x₀ ≠ 1` — `p'(1) > 0`. -/
+theorem zoloP_deriv_one_sq (x₀ : ℝ) (h₀ : 0 < x₀) :
+    zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀
+      = (x₀ - 1) ^ 2 * (x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1) / (x₀ ^ 3 * (x₀ + 1) ^ 2) := by
+  have hx₀ : x₀ ≠ 0 := ne_of_gt h₀
+  have hx₁ : x₀ + 1 ≠ 0 := by positivity
+  unfold zoloA zoloB zoloC
+  field_simp
+  ring
+
+/-- При `x₀ = 1` (Тейлор–2): `p'(1) = 0` — суперпритягивающая неподвижная точка. -/
+theorem zoloP_deriv_one_taylor2 :
+    zoloA 1 + 3 * zoloB 1 + 5 * zoloC 1 = 0 := by
+  rw [zoloP_deriv_one_sq 1 one_pos]
+  norm_num
+
+/-- При `x₀ = 1/2`: `p'(1) = 11/3 > 1` — 1 отталкивающая (итерация уходит к `√(5/8)`). -/
+theorem zoloP_deriv_one_half :
+    zoloA (1 / 2) + 3 * zoloB (1 / 2) + 5 * zoloC (1 / 2) = 11 / 3 := by
+  rw [zoloP_deriv_one_sq (1 / 2) (by norm_num)]
+  norm_num
+
+/-- Кодовые `ZOLO_X0 = (0.38, 0.42, 0.6)`: наклон в 1 > 1 (1 отталкивающая). -/
+theorem zoloP_deriv_one_code_x0 :
+    1 < zoloA (38 / 100) + 3 * zoloB (38 / 100) + 5 * zoloC (38 / 100)
+      ∧ 1 < zoloA (42 / 100) + 3 * zoloB (42 / 100) + 5 * zoloC (42 / 100)
+      ∧ 1 < zoloA (6 / 10) + 3 * zoloB (6 / 10) + 5 * zoloC (6 / 10) := by
+  refine ⟨?_, ?_, ?_⟩
+  · have h := zoloP_deriv_one_sq (38 / 100) (by norm_num)
+    have : (1:ℝ) < (38/100 - 1)^2 * ((38/100)^3 + 4*(38/100)^2 + 4*(38/100) + 1)
+        / ((38/100)^3 * (38/100 + 1)^2) := by norm_num
+    linarith [h]
+  · have h := zoloP_deriv_one_sq (42 / 100) (by norm_num)
+    have : (1:ℝ) < (42/100 - 1)^2 * ((42/100)^3 + 4*(42/100)^2 + 4*(42/100) + 1)
+        / ((42/100)^3 * (42/100 + 1)^2) := by norm_num
+    linarith [h]
+  · have h := zoloP_deriv_one_sq (6 / 10) (by norm_num)
+    have : (1:ℝ) < (6/10 - 1)^2 * ((6/10)^3 + 4*(6/10)^2 + 4*(6/10) + 1)
+        / ((6/10)^3 * (6/10 + 1)^2) := by norm_num
+    linarith [h]
+
 end Hagi.Optimization.Zolo
 
