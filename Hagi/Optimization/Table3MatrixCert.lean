@@ -1442,6 +1442,72 @@ theorem frobSq_taylor2MatIter_tendsto_rank (X : Matrix (Fin d) n ℝ)
   rw [hcard, hrank] at h
   exact h
 
+open Hagi.Optimization.Zolo
+
+/-- Итерация `m^k` остаётся в `[0,1]` при `x ∈ [0,1]`. -/
+theorem gramMap_iter_mem (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (k : ℕ) :
+    0 ≤ (Hagi.Optimization.Zolo.gramMap^[k]) x ∧ (Hagi.Optimization.Zolo.gramMap^[k]) x ≤ 1 := by
+  induction k with
+  | zero => simpa using ⟨h0, h1⟩
+  | succ k ih =>
+    rw [Function.iterate_succ_apply']
+    refine ⟨?_, gramMap_le_one _ ih.1 ih.2⟩
+    have hgl : Hagi.Optimization.Zolo.gramMap 0 = 0 := Hagi.Optimization.Zolo.gramMap_zero
+    -- неотрицательность: m(x) = p(√x)² ≥ 0
+    rw [Hagi.Optimization.Zolo.gramMap_eq_sq _ ih.1]
+    exact sq_nonneg _
+
+omit [DecidableEq n] in
+/-- **Кубическая скорость выхода нормы на ранг**: при спектре `XXᵀ` в `[0,1]` и
+`δ ≥ sup_i (1 − √λ_i)` — `rank − ‖X_k‖_F² ≤ 2·d·c_k·δ^{3^k}`. -/
+theorem rank_sub_frobSq_le (X : Matrix (Fin d) n ℝ)
+    (hle : ∀ i, (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues
+          finrank_euclideanSpace_fin i ≤ 1)
+    (δ : ℝ) (hδ0 : 0 ≤ δ)
+    (hδ : ∀ i, 1 - Real.sqrt ((Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues
+          finrank_euclideanSpace_fin i) ≤ δ) (k : ℕ) :
+    (Matrix.rank (X * Xᵀ) : ℝ) - Table3Matrix.frobSq (taylor2MatIter X k)
+      ≤ 2 * (d : ℝ) * taylor2Coef k * δ ^ (3 ^ k) := by
+  let hG := isHermitian_mul_transpose_self X
+  let hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG
+  let lam : Fin d → ℝ := hT.eigenvalues finrank_euclideanSpace_fin
+  have hrank : (Matrix.rank (X * Xᵀ) : ℝ) = ∑ i, if lam i = 0 then (0 : ℝ) else 1 :=
+    (congrArg (fun n : ℕ => (n : ℝ)) (card_nonzero_eig_eq_rank X).symm).trans
+      (sum_ite_indicator_card (fun i => lam i)).symm
+  rw [hrank, frobSq_taylor2MatIter X k, ← Finset.sum_sub_distrib]
+  have hterm : ∀ i, (if lam i = 0 then (0 : ℝ) else 1) - (gramMap^[k]) (lam i)
+      ≤ 2 * taylor2Coef k * δ ^ (3 ^ k) := by
+    intro i
+    have hlam0 : 0 ≤ lam i := gram_eig_nonneg X hG i
+    by_cases h0 : lam i = 0
+    · rw [ite_eq_left h0, h0, gramMap_iter_zero k, sub_self]
+      have hc := taylor2Coef_nonneg k
+      positivity
+    · have hsqrt0 : 0 ≤ Real.sqrt (lam i) := Real.sqrt_nonneg _
+      have hsqrt1 : Real.sqrt (lam i) ≤ 1 := by
+        have h1 : lam i ≤ 1 := hle i
+        simpa using Real.sqrt_le_sqrt h1
+      have hb := zolo_one_error_iter_pow (Real.sqrt (lam i)) hsqrt0 hsqrt1 δ (hδ i) k
+      have hm : (gramMap^[k]) (lam i) =
+          (Hagi.Optimization.Zolo.zoloIter 1 k (Real.sqrt (lam i))) ^ 2 := by
+        rw [Hagi.Optimization.Zolo.gramMap_iter_eq _ hlam0 (hle i) k]
+      have hmem := Hagi.Optimization.Zolo.zoloIter_mem 1 one_pos
+        (fun y hy0 hy1 => Hagi.Optimization.Zolo.zolo_one_nonneg y hy0 hy1) k
+        (Real.sqrt (lam i)) hsqrt0 hsqrt1
+      rw [ite_eq_right h0, hm]
+      have h1 : 1 - Hagi.Optimization.Zolo.zoloIter 1 k (Real.sqrt (lam i)) ^ 2
+          ≤ 2 * (1 - Hagi.Optimization.Zolo.zoloIter 1 k (Real.sqrt (lam i))) := by
+        nlinarith [hmem.2, hmem.1]
+      have h2 : 2 * (1 - Hagi.Optimization.Zolo.zoloIter 1 k (Real.sqrt (lam i)))
+          ≤ 2 * (taylor2Coef k * δ ^ (3 ^ k)) := by linarith [hb]
+      linarith [h1, h2]
+  refine (Finset.sum_le_sum fun i _ => hterm i).trans ?_
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  apply le_of_eq
+  ring
+
 end Taylor2Gram
 
 end Table3MatrixCert
