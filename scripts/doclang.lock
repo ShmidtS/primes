@@ -1,7 +1,7 @@
 {
  "Hagi/Autonomy/TTTStability.lean": 1,
  "Hagi/Contracts/EMTrajectory.lean": 1,
- "Hagi/External/Flywheel/CoherenceCharacterization.lean": 3,
+ "Hagi/External/Flywheel/CoherenceCharacterization.lean": 1,
  "Hagi/External/Flywheel/CourantFischer.lean": 6,
  "Hagi/External/Flywheel/FrobeniusNorm.lean": 2,
  "Hagi/External/Flywheel/MatrixNormRelations.lean": 5,
@@ -20,7 +20,6 @@
  "Hagi/Optimization/PolyOpSpectral.lean": 1,
  "Hagi/Probability/AdaptiveSuccess.lean": 1,
  "Hagi/Probability/Azuma.lean": 1,
- "Hagi/Probability/GibbsCore.lean": 3,
  "Hagi/Probability/MirrorHedgeGibbs.lean": 1,
  "Hagi/Probability/MirrorHedgeMWU.lean": 1,
  "Hagi/Probability/PmiPinskerLower.lean": 1,

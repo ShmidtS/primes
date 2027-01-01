@@ -2896,6 +2896,17 @@ namespace тот же). Транзитивная зависимость: `Mixing
 `--`-комментария в перенесённом коде переведены на русский (`DOCLANG: PASS`). Модулей
 947 → 948, теорем 10 702 (без изменений). `CI: PASS` (REACHLINT 972, DOCSSTATS 948/10702/3137).
 
+**`P2-423` — сплит god-файла `GibbsCore` (1615 → 330 + ~1285).**
+`Hagi/Probability/GibbsCore.lean` разрезан после второго `end Hagi.Probability`:
+секции `C236_info` (Гиббс-концентрация через канон), `C236_cool` (Cooling —
+термодинамическая ось), `C236_var` (вариационная форма) — в новый
+**`Hagi/Probability/GibbsThermo.lean`** (импортирует родителя; namespace
+`Hagi.Probability`/`Hagi.Energy` сохранены). 11 импортёров получили явный
+`import Hagi.Probability.GibbsThermo` (транзитивная зависимость), `Hagi.lean` — тоже.
+Три английских `--`-комментария переведены; `doclang.lock` обновлён (GibbsCore
+переведён — убран из долга). Модулей 948 → 949, теорем 10 702 (без изменений).
+`CI: PASS` (REACHLINT 973, LAYERLINT ✓, NSLINT 24/24, DOCSSTATS 949/10702/3137).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

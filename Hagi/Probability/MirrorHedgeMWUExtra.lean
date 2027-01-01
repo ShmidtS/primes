@@ -12,6 +12,7 @@ import Hagi.Probability.Freedman
 import Hagi.Probability.MirrorHedgeGibbs
 import Hagi.Math.FreedmanMarkov
 import Hagi.Probability.MirrorHedgeMWU
+import Hagi.Probability.GibbsThermo
 
 /-!
 # MirrorHedgeMWUExtra — выбранный градиент и сертификаты MWU (P2-402)

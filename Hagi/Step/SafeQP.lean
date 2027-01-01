@@ -6,6 +6,7 @@ import Hagi.Probability.Concentration
 import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Probability.KLSBridge
+import Hagi.Probability.GibbsThermo
 /-!
 # Спектральный отбор: ортогональные проекторы, хвостовая энергия, цепочки бюджета
 

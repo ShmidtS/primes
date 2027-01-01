@@ -1,4 +1,5 @@
 import Hagi.Contracts.BatchCEStepCore
+import Hagi.Probability.GibbsThermo
 
 /-!
 # BatchCEStepLogit — ParetoStepCert на остром drop

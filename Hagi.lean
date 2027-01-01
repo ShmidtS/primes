@@ -647,6 +647,7 @@ import Hagi.Probability.GateDetectionBudget
 import Hagi.Probability.ReliabilityConfidenceFrontier
 import Hagi.Probability.DictionaryMinObservations
 import Hagi.Probability.GibbsCore
+import Hagi.Probability.GibbsThermo
 import Hagi.Step.BatchBudget
 import Hagi.Step.RobustDescent
 import Hagi.Ensemble.CenteredGap

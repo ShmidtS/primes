@@ -2,6 +2,7 @@ import Mathlib.Tactic
 import Hagi.Probability.FiniteLogScore
 import Hagi.Probability.FannesPinsker
 import Hagi.Probability.EntropyConvexity
+import Hagi.Probability.GibbsThermo
 
 
 /-!

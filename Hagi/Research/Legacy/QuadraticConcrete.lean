@@ -1,4 +1,5 @@
 import Hagi.Research.Legacy.CorePremisesDerived
+import Hagi.Probability.GibbsThermo
 
 /-!
 Quarantine (provenance): archived research code, outside the default build; not live code.

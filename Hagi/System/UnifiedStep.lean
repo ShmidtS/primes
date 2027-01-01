@@ -2,6 +2,7 @@ import Mathlib.Tactic
 import Hagi.Energy.Quantizer
 import Hagi.Probability.GibbsCore
 import Hagi.Math.Foundations.Telescope
+import Hagi.Probability.GibbsThermo
 
 
 /-!

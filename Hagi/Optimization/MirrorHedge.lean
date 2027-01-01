@@ -13,6 +13,7 @@ import Hagi.Probability.ChernoffCGF
 import Hagi.Probability.MomentBounds
 import Hagi.Probability.Freedman
 import Mathlib.Tactic
+import Hagi.Probability.GibbsThermo
 
 
 namespace Hagi.Optimization

@@ -3,6 +3,7 @@ Copyright (c) 2026 HAGI_v2 authors. All rights reserved.
 -/
 import Hagi.Unified.PotentialLaw
 import Hagi.Model.SoftmaxRangeMajorant
+import Hagi.Probability.GibbsThermo
 
 /-!
 # Сертифицированный шаг и закон потенциала

@@ -7,6 +7,7 @@ import Hagi.Math.Foundations.InexactContraction
 import Hagi.Optimization.SubspaceGrowth
 import Hagi.Optimization.DirectionPacking
 import Hagi.Probability.GibbsCore
+import Hagi.Probability.GibbsThermo
 open Hagi.Math.Foundations.InexactContraction
 
 
