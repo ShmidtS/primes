@@ -195,6 +195,17 @@ theorem trace_polyOp_eq_sum (hT : T.IsSymmetric) :
     (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i,
     one_pow, mul_one]
 
+/-- След симметричного оператора = сумма его собственных значений. -/
+theorem sum_eigenvalues_eq_trace (T : Module.End ℝ (EuclideanSpace ℝ (Fin m)))
+    (hT : T.IsSymmetric) :
+    (∑ i, hT.eigenvalues finrank_euclideanSpace_fin i) = LinearMap.trace ℝ _ T := by
+  rw [trace_eq_sum_inner m (hT.eigenvectorBasis finrank_euclideanSpace_fin) T]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i, real_inner_smul_right,
+    real_inner_self_eq_norm_sq,
+    (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i, one_pow, mul_one]
+  simp
+
 end Trace
 
 section Taylor2

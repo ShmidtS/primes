@@ -3078,6 +3078,19 @@ namespace тот же). Транзитивная зависимость: `Mixing
 за 8 шагов.
 `CI: PASS` (949 модулей, 10 759 → 10 761 теорема, 3144 def).
 
+**`P2-437` — точная формула `‖X_k‖_F² = Σ_i m^k(λ_i)` и предел нормы полярной итерации.**
++1 теорема в `Hagi/Optimization/PolyOpSpectral.lean` и +3 в `Table3MatrixCert.lean`
+(секция `Taylor2Gram`):
+- **`sum_eigenvalues_eq_trace`** (PolyOpSpectral): сумма собственных значений симметричного
+  оператора равна следу;
+- **`isHermitian_mul_transpose_self`**: `(X * Xᵀ).IsHermitian` для вещественной матрицы;
+- **`frobSq_taylor2MatIter`**: `‖X_k‖_F² = Σ_i m^k(λ_i)`, `λ_i` — спектр левого грамма `XXᵀ`;
+- **`frobSq_taylor2MatIter_tendsto`**: при `λ_i ≤ 1` —
+  `‖X_k‖_F² → Σ_i [λ_i ≠ 0]` (число ненулевых собственных значений `XXᵀ`).
+Цепочка: `frobSq_eq_sum_eig` → `sum_eigenvalues_eq_trace` → `trace_eq_sum_inner` по своему
+базису `hT` → `gramIter_eigen` (`m^k(λ_i)`) → `gramMap_iter_tendsto`/`gramMap_iter_zero`.
+`CI: PASS` (949 модулей, 10 761 → 10 765 теорем, 3144 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

@@ -1245,6 +1245,71 @@ theorem toEuclideanLin_gram_iter {d : ℕ} {n : Type} [Fintype n] [DecidableEq (
     rw [hgram, hAT, hmul, hgi, hTA]
     exact quad_step_op (Matrix.toEuclideanLin Mk) hTsym
 
+omit [DecidableEq n] in
+/-- `X * Xᵀ` эрмитова (для вещественных матриц). -/
+theorem isHermitian_mul_transpose_self (X : Matrix (Fin d) n ℝ) : (X * Xᵀ).IsHermitian := by
+  rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
+  simp [Matrix.transpose_mul]
+
+omit [DecidableEq n] in
+/-- `‖X_k‖_F² = Σ_i m^k(λ_i)` — собственные значения левого грамма `XXᵀ`. -/
+theorem frobSq_taylor2MatIter (X : Matrix (Fin d) n ℝ) (k : ℕ) :
+    Table3Matrix.frobSq (taylor2MatIter X k)
+      = ∑ i, (Hagi.Optimization.Zolo.gramMap^[k])
+          ((Matrix.isSymmetric_toEuclideanLin_iff.mpr
+              (isHermitian_mul_transpose_self X)).eigenvalues
+            finrank_euclideanSpace_fin i) := by
+  classical
+  set hG := isHermitian_mul_transpose_self X with hGdef
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTdef
+  set hGk := isHermitian_mul_transpose_self (taylor2MatIter X k) with hGkdef
+  set hTk := Matrix.isSymmetric_toEuclideanLin_iff.mpr hGk with hTkdef
+  rw [frobSq_eq_sum_eig (taylor2MatIter X k) hGk]
+  rw [sum_eigenvalues_eq_trace _ hTk]
+  rw [trace_eq_sum_inner d (hT.eigenvectorBasis finrank_euclideanSpace_fin) _]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [toEuclideanLin_gram_iter X k]
+  rw [gramIter_eigen (Matrix.toEuclideanLin (X * Xᵀ)) hT k i, real_inner_smul_right]
+  rw [real_inner_self_eq_norm_sq,
+    (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i, one_pow, mul_one]
+
+omit [DecidableEq n] in
+/-- **Предел нормы**: при спектре `XXᵀ` в `[0,1]` — `‖X_k‖_F² →` число ненулевых λ
+(то есть ранг `XXᵀ`). -/
+theorem frobSq_taylor2MatIter_tendsto (X : Matrix (Fin d) n ℝ)
+    (hspec : ∀ i, (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues
+          finrank_euclideanSpace_fin i ≤ 1) :
+    Filter.Tendsto (fun k => Table3Matrix.frobSq (taylor2MatIter X k)) Filter.atTop
+      (nhds (∑ i, if (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues
+          finrank_euclideanSpace_fin i = 0 then (0 : ℝ) else 1)) := by
+  classical
+  set hG := isHermitian_mul_transpose_self X with hGdef
+  set hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hG with hTdef
+  have hrew : (fun k => Table3Matrix.frobSq (taylor2MatIter X k))
+      = fun k => ∑ i, (Hagi.Optimization.Zolo.gramMap^[k])
+          (hT.eigenvalues finrank_euclideanSpace_fin i) := by
+    funext k; exact frobSq_taylor2MatIter X k
+  rw [hrew]
+  have hterm : ∀ i, Filter.Tendsto
+      (fun k => (Hagi.Optimization.Zolo.gramMap^[k])
+        (hT.eigenvalues finrank_euclideanSpace_fin i)) Filter.atTop
+      (nhds (if hT.eigenvalues finrank_euclideanSpace_fin i = 0 then (0 : ℝ) else 1)) := by
+    intro i
+    by_cases hzero : hT.eigenvalues finrank_euclideanSpace_fin i = 0
+    · have hc : (fun k => (Hagi.Optimization.Zolo.gramMap^[k])
+          (hT.eigenvalues finrank_euclideanSpace_fin i)) = fun _ => (0 : ℝ) := by
+        funext k; rw [hzero]; exact gramMap_iter_zero k
+      rw [hc, ite_eq_left hzero]
+      exact tendsto_const_nhds
+    · have hpos : 0 < hT.eigenvalues finrank_euclideanSpace_fin i :=
+        lt_of_le_of_ne (gram_eig_nonneg X hG i) (Ne.symm hzero)
+      have h := Hagi.Optimization.Zolo.gramMap_iter_tendsto _ hpos (hspec i)
+      rw [ite_eq_right hzero]
+      exact h
+  exact tendsto_finsetSum _ fun i _ => hterm i
+
 end Taylor2Gram
 
 end Table3MatrixCert
