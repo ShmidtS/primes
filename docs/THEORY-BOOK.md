@@ -3091,6 +3091,18 @@ namespace тот же). Транзитивная зависимость: `Mixing
 базису `hT` → `gramIter_eigen` (`m^k(λ_i)`) → `gramMap_iter_tendsto`/`gramMap_iter_zero`.
 `CI: PASS` (949 модулей, 10 761 → 10 765 теорем, 3144 def).
 
+**`P2-438` — полный ранг: при спектре `XXᵀ` в `(0,1]` — `‖X_k‖_F² → d`; хелпер-индикатор.**
+`Hagi/Optimization/Table3MatrixCert.lean` +2 теоремы (секция `Taylor2Gram`):
+- **`sum_ite_indicator_card`**: `Σ_i [f i ≠ 0] = Fintype.card {i // f i ≠ 0}` (как ℝ);
+- **`frobSq_taylor2MatIter_tendsto_full`**: если все собственные значения `XXᵀ`
+  в `(0,1]`, то `‖X_k‖_F² → d` (полный ранг: полярный предел — изометрия `√d`).
+Следствие `P2-437`: сумма индикаторов при ненулевых `λ_i` равна `d`.
+Не сделано (отложено): отождествление `#{λ_i ≠ 0} = Matrix.rank (X Xᵀ)` — матричные
+`hG.eigenvalues` это перестановка операторных `hT.eigenvalues` через `Fintype.equivOfCardEq`
+(индексные типы `Fin (Fintype.card (Fin d))` и `Fin d` не defeq); рассматривается путь через
+`Matrix.rank_eq_finrank_range_toLin` и `range = span{b_i : λ_i ≠ 0}`.
+`CI: PASS` (949 модулей, 10 765 → 10 767 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

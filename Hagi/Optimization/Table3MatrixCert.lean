@@ -1310,6 +1310,39 @@ theorem frobSq_taylor2MatIter_tendsto (X : Matrix (Fin d) n ℝ)
       exact h
   exact tendsto_finsetSum _ fun i _ => hterm i
 
+omit [DecidableEq n] in
+/-- Сумма индикаторов ненулевых значений = число ненулевых (`Fintype.card` подтипа). -/
+theorem sum_ite_indicator_card (f : Fin d → ℝ) :
+    (∑ i, if f i = 0 then (0 : ℝ) else 1) = (Fintype.card {i : Fin d // f i ≠ 0} : ℝ) := by
+  have hp : ∀ i, (if f i = 0 then (0 : ℝ) else 1) = (if f i ≠ 0 then (1 : ℝ) else 0) := by
+    intro i; by_cases h : f i = 0 <;> simp [h]
+  simp only [hp]
+  rw [← Finset.sum_filter]
+  simp [Fintype.card_subtype]
+
+omit [DecidableEq n] in
+/-- **Полный ранг**: если весь спектр левого грамма `XXᵀ` в `(0, 1]`, то `‖X_k‖_F² → d`. -/
+theorem frobSq_taylor2MatIter_tendsto_full (X : Matrix (Fin d) n ℝ)
+    (hpos : ∀ i, 0 < (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i)
+    (hle : ∀ i, (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i ≤ 1) :
+    Filter.Tendsto (fun k => Table3Matrix.frobSq (taylor2MatIter X k)) Filter.atTop
+      (nhds (d : ℝ)) := by
+  have h := frobSq_taylor2MatIter_tendsto X hle
+  have hlim : (∑ i, if (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+      (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i = 0
+      then (0 : ℝ) else 1) = (d : ℝ) := by
+    have hzero : ∀ i, (if (Matrix.isSymmetric_toEuclideanLin_iff.mpr
+        (isHermitian_mul_transpose_self X)).eigenvalues finrank_euclideanSpace_fin i = 0
+        then (0 : ℝ) else 1) = 1 := by
+      intro i
+      exact ite_eq_right (ne_of_gt (hpos i))
+    rw [Finset.sum_congr rfl (fun i _ => hzero i)]
+    simp
+  rw [← hlim]
+  exact h
+
 end Taylor2Gram
 
 end Table3MatrixCert
