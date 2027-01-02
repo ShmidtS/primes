@@ -476,4 +476,60 @@ theorem var_le_half_norm_sq_fintype {k : Type} [Fintype k] (p u : k → ℝ)
   exact h
 
 
+/-- Собственные значения якобиана softmax лежат в `[0, ½]`. -/
+theorem softJac_eigenvalues_mem (p : Fin d → ℝ) (hp0 : ∀ i, 0 ≤ p i)
+    (hpsum : ∑ i, p i = 1)
+    (hT : (Matrix.toEuclideanLin (softJac p)).IsSymmetric) (i : Fin d) :
+    0 ≤ hT.eigenvalues finrank_euclideanSpace_fin i
+      ∧ hT.eigenvalues finrank_euclideanSpace_fin i ≤ 1 / 2 := by
+  classical
+  set T := Matrix.toEuclideanLin (softJac p) with hTdef
+  have hH : (softJac p).IsHermitian := softJac_isHermitian p
+  set b := hT.eigenvectorBasis finrank_euclideanSpace_fin with hb
+  set lam := hT.eigenvalues finrank_euclideanSpace_fin with hlam
+  have hinner : ⟪T (b i), b i⟫_ℝ = lam i := by
+    rw [hb, hlam]
+    rw [hT.apply_eigenvectorBasis finrank_euclideanSpace_fin i, real_inner_smul_left,
+      real_inner_self_eq_norm_sq,
+      (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i, one_pow, mul_one]
+    simp
+  rw [← hinner, hTdef, inner_softJac]
+  have hbn : ‖b i‖ = 1 := by
+    rw [hb]
+    have horth := (hT.eigenvectorBasis finrank_euclideanSpace_fin).orthonormal.1 i
+    simp [horth]
+  have hnorm_sq : ∑ k, (WithLp.ofLp (b i) k) ^ 2 = 1 := by
+    have h1 : ‖b i‖ ^ 2 = ∑ k, (WithLp.ofLp (b i) k) ^ 2 := by
+      rw [EuclideanSpace.real_norm_sq_eq]
+    rw [← h1, hbn, one_pow]
+  have hvar := Hagi.Information.SoftmaxLipschitz.var_le_half_norm_sq p
+    (fun k => WithLp.ofLp (b i) k) hp0 hpsum
+  constructor
+  · set c := ∑ k, p k * WithLp.ofLp (b i) k with hc
+    have hid : (∑ k, p k * (WithLp.ofLp (b i) k) ^ 2) - c ^ 2
+        = ∑ k, p k * (WithLp.ofLp (b i) k - c) ^ 2 := by
+      have : ∀ k, p k * (WithLp.ofLp (b i) k - c) ^ 2
+          = p k * (WithLp.ofLp (b i) k) ^ 2 - 2 * c * (p k * WithLp.ofLp (b i) k)
+            + c ^ 2 * p k := by intro k; ring
+      simp only [this]
+      rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+        hc, hpsum, mul_one]
+      ring
+    have : 0 ≤ ∑ k, p k * (WithLp.ofLp (b i) k - c) ^ 2 :=
+      Finset.sum_nonneg fun k _ => mul_nonneg (hp0 k) (sq_nonneg _)
+    linarith [hid.symm ▸ this]
+  · rw [hnorm_sq, mul_one] at hvar
+    linarith [hvar]
+
+/-- След якобиана softmax: `tr J = 1 − Σ p²` (сумма собственных значений). -/
+theorem trace_softJac (p : Fin d → ℝ) (hpsum : ∑ i, p i = 1) :
+    Matrix.trace (softJac p) = 1 - ∑ i, (p i) ^ 2 := by
+  classical
+  unfold softJac
+  rw [Matrix.trace_sub, Matrix.trace_diagonal]
+  have h : Matrix.trace (Matrix.vecMulVec p p) = ∑ i, (p i) ^ 2 := by
+    simp [Matrix.trace, Matrix.diag, Matrix.vecMulVec, sq]
+  rw [h, hpsum]
+
+
 end Hagi.Optimization.SoftmaxJac

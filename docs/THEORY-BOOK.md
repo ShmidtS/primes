@@ -3217,6 +3217,17 @@ namespace тот же). Транзитивная зависимость: `Mixing
   остаётся как более грубая оценка.
 `CI: PASS` (950 модулей, 10 789 → 10 791 теорем).
 
+**`P2-447` — спектр якобиана softmax: `λ_i ∈ [0, ½]`, `tr J = 1 − Σ p²`.**
+`Hagi/Optimization/SoftmaxJac.lean` (+2 теоремы; вынесено из доказательства `softJac_norm_sq_le`):
+- **`softJac_eigenvalues_mem`**: для `p ≥ 0`, `Σ p = 1` и любого `hT : T.IsSymmetric`
+  собственные значения `hT.eigenvalues finrank_euclideanSpace_fin i` лежат в `[0, ½]`
+  (`λ_i = ⟪J b_i, b_i⟫ = Var_p(b_i) ∈ [0, ½]`; `0 ≤ Var = Σ p (u−c)²`, верх — `var_le_half_norm_sq`);
+- **`trace_softJac`**: `Matrix.trace (softJac p) = 1 − Σ i, (p i)²`
+  (`trace (diag p) = Σp = 1`, `trace (p pᵀ) = Σ p²`).
+Следствие: сумма собственных значений `= 1 − Σ p²` (что согласуется с `λ_i ∈ [0,½]`:
+`1 − Σp² ≤ ½ · rank`, т.е. число ненулевых `≥ 2(1 − Σ p²)`).
+`CI: PASS` (950 модулей, 10 791 → 10 793 теоремы).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
