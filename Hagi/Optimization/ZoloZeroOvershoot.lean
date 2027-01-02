@@ -791,5 +791,34 @@ theorem gramMap_iter_tendsto (x : ℝ) (h0 : 0 < x) (h1 : x ≤ 1) :
     funext k; exact gramMap_iter_eq x h0.le h1 k
   simpa [hrew] using h2
 
+/-- `p'(1) = 0` **только** при `x₀ = 1` (единственная суперпритягивающая точка семейства). -/
+theorem zoloP_deriv_one_eq_zero_iff (x₀ : ℝ) (h₀ : 0 < x₀) :
+    zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ = 0 ↔ x₀ = 1 := by
+  rw [zoloP_deriv_one_sq x₀ h₀, div_eq_zero_iff]
+  have hden : x₀ ^ 3 * (x₀ + 1) ^ 2 ≠ 0 := by positivity
+  have hc : 0 < x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1 := by positivity
+  constructor
+  · rintro (h | h)
+    · have h2 : (x₀ - 1) ^ 2 = 0 := by
+        rcases mul_eq_zero.mp h with h1 | h1
+        · exact h1
+        · exact absurd h1 (ne_of_gt hc)
+      have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h2
+      linarith
+    · exact absurd h hden
+  · intro h; subst h; simp
+
+/-- При `x₀ ≥ 1`: `0 ≤ p'(1) < 1` (единица притягивает; равенство `p'(1) = 0` — только `x₀ = 1`). -/
+theorem zolo_deriv_one_mem (x₀ : ℝ) (h : 1 ≤ x₀) :
+    0 ≤ zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀
+      ∧ zoloA x₀ + 3 * zoloB x₀ + 5 * zoloC x₀ < 1 := by
+  have h₀ : 0 < x₀ := by linarith
+  refine ⟨?_, zolo_deriv_one_lt_one_of_one_le x₀ h⟩
+  rw [zoloP_deriv_one_sq x₀ h₀]
+  have hden : 0 < x₀ ^ 3 * (x₀ + 1) ^ 2 := by positivity
+  have hc : 0 < x₀ ^ 3 + 4 * x₀ ^ 2 + 4 * x₀ + 1 := by positivity
+  exact div_nonneg (mul_nonneg (sq_nonneg _) (le_of_lt hc)) (le_of_lt hden)
+
+
 end Hagi.Optimization.Zolo
 
