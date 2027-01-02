@@ -274,5 +274,57 @@ theorem tern_row_norm_le {d : ℕ} (v : Fin d → ℝ) (s : ℝ) (hs : 0 < s)
         rw [← hsq]
         exact Real.sqrt_sq (mul_nonneg (Real.sqrt_nonneg _) (by linarith))
 
+/-- **Ядро «скорость-искажение»** (`ternary_distortion_bound`, заявлено в докстринге модуля):
+для масштаба `s > 0` и веса `w`
+1) на ненасыщенной массе `|w| ≤ s` остаток round `|w − s·tern(w/s)| ≤ s/2`;
+2) в диапазоне `|w| ≤ 2s` остаток clamp `|w − s·tern(w/s)| ≤ s`. -/
+theorem ternary_distortion_bound (w s : ℝ) (hs : 0 < s) :
+    (|w| ≤ s → |w - s * tern (w / s)| ≤ s / 2)
+      ∧ (|w| ≤ 2 * s → |w - s * tern (w / s)| ≤ s) := by
+  have part1 : |w| ≤ s → |w - s * tern (w / s)| ≤ s / 2 := by
+    intro hw
+    have hb : |w / s| ≤ 1 := by
+      rw [abs_div, abs_of_pos hs, div_le_one hs]
+      exact hw
+    have hd := tern_distortion_round (w / s) (abs_le.mp hb).1 (abs_le.mp hb).2
+    have heq : w - s * tern (w / s) = s * (w / s - tern (w / s)) := by
+      field_simp
+    rw [heq, abs_mul, abs_of_pos hs]
+    nlinarith [hd]
+  refine ⟨part1, ?_⟩
+  intro hw2
+  rcases le_or_gt |w| s with h1 | h2
+  · exact le_trans (part1 h1) (by linarith)
+  · rcases lt_or_ge w 0 with hneg | hpos
+    · have habs : |w| = -w := abs_of_neg hneg
+      have hwle : w ≤ -s := by rw [habs] at h2; linarith
+      have hdiv : w / s < -(1 / 2) := by
+        rw [div_lt_iff₀ hs]; nlinarith
+      have htern : tern (w / s) = -1 := by
+        unfold tern
+        rw [ite_eq_left hdiv]
+      rw [htern]
+      have habs2 : |w - s * (-1)| = -w - s := by
+        rw [abs_of_neg (by linarith)]
+        ring
+      rw [habs2]
+      rw [habs] at hw2
+      linarith
+    · have habs : |w| = w := abs_of_nonneg hpos
+      have hwge : s ≤ w := by rw [habs] at h2; linarith
+      have hge : (1 : ℝ) ≤ w / s := by
+        rw [le_div_iff₀ hs]; linarith
+      have htern : tern (w / s) = 1 := by
+        unfold tern
+        rw [ite_eq_right (by linarith : ¬ (w / s < -(1 / 2))),
+          ite_eq_right (by linarith : ¬ (w / s < 1 / 2))]
+      rw [htern]
+      have habs2 : |w - s * 1| = w - s := by
+        rw [abs_of_nonneg (by linarith [hwge] : (0:ℝ) ≤ w - s * 1)]
+        ring
+      rw [habs2]
+      rw [habs] at hw2
+      linarith
+
 end Hagi.Energy
 
