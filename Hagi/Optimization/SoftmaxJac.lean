@@ -420,4 +420,36 @@ theorem softDef_lipschitz_sqrt (a b : Fin d → ℝ) :
   rw [← h1, ← h2]
   exact h
 
+/-- ℓ₂-Липшиц softmax (общий конечный тип k): транспорт к `Fin (card k)`.
+Формулировка в порядке `b − a`, как в `softDef_lipschitz_sqrt`. -/
+theorem softDef_lipschitz_fintype {k : Type} [Fintype k] [Nonempty k] (a b : k → ℝ) :
+    Real.sqrt (∑ i, (softDef b i - softDef a i) ^ 2)
+      ≤ (1 / 2) * Real.sqrt (∑ i, (b i - a i) ^ 2) := by
+  classical
+  let e : k ≃ Fin (Fintype.card k) := Fintype.equivFin k
+  let a' : Fin (Fintype.card k) → ℝ := fun i => a (e.symm i)
+  let b' : Fin (Fintype.card k) → ℝ := fun i => b (e.symm i)
+  have hsofta : ∀ i : Fin (Fintype.card k), softDef a' i = softDef a (e.symm i) := by
+    intro i
+    simp only [softDef, a']
+    congr 1
+    exact Equiv.sum_comp e.symm (fun j => Real.exp (a j))
+  have hsoftb : ∀ i : Fin (Fintype.card k), softDef b' i = softDef b (e.symm i) := by
+    intro i
+    simp only [softDef, b']
+    congr 1
+    exact Equiv.sum_comp e.symm (fun j => Real.exp (b j))
+  have hsum1 : ∑ i : Fin (Fintype.card k), (softDef b' i - softDef a' i) ^ 2
+      = ∑ i : k, (softDef b i - softDef a i) ^ 2 := by
+    rw [← Equiv.sum_comp e.symm (fun j : k => (softDef b j - softDef a j) ^ 2)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [hsofta i, hsoftb i]
+  have hsum2 : ∑ i : Fin (Fintype.card k), (b' i - a' i) ^ 2 = ∑ i : k, (b i - a i) ^ 2 := by
+    rw [← Equiv.sum_comp e.symm (fun j : k => (b j - a j) ^ 2)]
+  have h := softDef_lipschitz_sqrt (d := Fintype.card k) a' b'
+  rw [hsum1] at h
+  rw [hsum2] at h
+  exact h
+
+
 end Hagi.Optimization.SoftmaxJac

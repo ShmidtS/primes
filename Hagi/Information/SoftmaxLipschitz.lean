@@ -145,7 +145,9 @@ theorem sum_sq_le_sum_abs_sq {k : Type*} [Fintype k] (x : k → ℝ) :
           (fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _)) (Finset.mem_univ i)
     _ = (∑ i, |x i|) ^ 2 := hsq.symm
 
-/-- ℓ₂-следствие: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1). -/
+/-- ℓ₂-следствие из ℓ₁-границы: ‖softmax a − softmax b‖₂ ≤ 2·(e^{2·‖a − b‖₂} − 1).
+Оценка не точна: точная ℓ₂-константа — ½ (`softDef_lipschitz_fintype` в
+`Hagi/Optimization/SoftmaxJac.lean`). -/
 theorem softDef_l2_lipschitz {k : Type*} [Fintype k] [Nonempty k] (a b : k → ℝ) :
     Real.sqrt (∑ i, (softDef a i - softDef b i) ^ 2)
       ≤ 2 * (Real.exp (2 * Real.sqrt (∑ i, (a i - b i) ^ 2)) - 1) := by

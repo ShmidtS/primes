@@ -3193,6 +3193,19 @@ namespace тот же). Транзитивная зависимость: `Mixing
 Константа ½ точна (численно: max отношение ≈ 0.4999947, P2-441).
 `CI: PASS` (950 модулей, 10 783 → 10 788 теорем, 3 146 → 3 147 defs).
 
+**`P2-445` — ℓ₂-Липшиц softmax для произвольного конечного типа `k` (транспорт к `Fin (card k)`).**
+`Hagi/Optimization/SoftmaxJac.lean` (+1 теорема):
+- **`softDef_lipschitz_fintype`**: для `k : Type`, `[Fintype k]`, `[Nonempty k]`,
+  `a b : k → ℝ` — `√(Σ (softmax b_i − softmax a_i)²) ≤ ½·√(Σ (b_i − a_i)²)`.
+  Доказательство: `e := Fintype.equivFin k`, `a' i := a (e.symm i)`, `b'` — то же;
+  `softDef a' i = softDef a (e.symm i)` (через `Equiv.sum_comp` — нормировка
+  инвариантна к переиндексации), суммы квадратов переносятся (`Equiv.sum_comp`),
+  и применяется `softDef_lipschitz_sqrt` на `Fin (card k)`.
+  Порядок аргументов в формулировке — `b − a`, как в `softDef_lipschitz_sqrt`.
+В `Hagi/Information/SoftmaxLipschitz.lean` в докстринг `softDef_l2_lipschitz`
+(экспоненциальная оценка) добавлено указание, что точная ℓ₂-константа — ½.
+`CI: PASS` (950 модулей, 10 788 → 10 789 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
