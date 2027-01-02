@@ -452,4 +452,28 @@ theorem softDef_lipschitz_fintype {k : Type} [Fintype k] [Nonempty k] (a b : k �
   exact h
 
 
+/-- Дисперсия ограничена ½‖u‖² для произвольного конечного типа `k` (транспорт). -/
+theorem var_le_half_norm_sq_fintype {k : Type} [Fintype k] (p u : k → ℝ)
+    (hp0 : ∀ i, 0 ≤ p i) (hpsum : ∑ i, p i = 1) :
+    (∑ i, p i * u i ^ 2) - (∑ i, p i * u i) ^ 2 ≤ (1 / 2) * ∑ i, u i ^ 2 := by
+  classical
+  let e : k ≃ Fin (Fintype.card k) := Fintype.equivFin k
+  let p' : Fin (Fintype.card k) → ℝ := fun i => p (e.symm i)
+  let u' : Fin (Fintype.card k) → ℝ := fun i => u (e.symm i)
+  have hsum : ∀ f : k → ℝ, ∑ i : Fin (Fintype.card k), f (e.symm i) = ∑ i : k, f i :=
+    fun f => Equiv.sum_comp e.symm f
+  have h1 : ∑ i : Fin (Fintype.card k), p' i * u' i ^ 2
+      = ∑ i : k, p i * u i ^ 2 := by
+    rw [← hsum (fun i => p i * u i ^ 2)]
+  have h2 : ∑ i : Fin (Fintype.card k), p' i * u' i = ∑ i : k, p i * u i := by
+    rw [← hsum (fun i => p i * u i)]
+  have h3 : ∑ i : Fin (Fintype.card k), u' i ^ 2 = ∑ i : k, u i ^ 2 := by
+    rw [← hsum (fun i => u i ^ 2)]
+  have hp0' : ∀ i, 0 ≤ p' i := fun i => hp0 _
+  have hp' : ∑ i, p' i = 1 := by rw [hsum]; exact hpsum
+  have h := Hagi.Information.SoftmaxLipschitz.var_le_half_norm_sq p' u' hp0' hp'
+  rw [h1, h2, h3] at h
+  exact h
+
+
 end Hagi.Optimization.SoftmaxJac

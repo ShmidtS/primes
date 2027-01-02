@@ -2,6 +2,7 @@ import Mathlib.Tactic
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Hagi.Math.Info.InfoCore
 import Hagi.Core.Ambig
+import Hagi.Optimization.SoftmaxJac
 
 /-!
 # SoftmaxPerturb — T-независимая устойчивость softmax (разряжение посылки P1 `FastArch3Transfer`)
@@ -229,6 +230,17 @@ theorem popoviciu_disc {V : Type} [Fintype V] (p x : V → ℝ) (m M : ℝ)
     have h2 : (M - μ) + (μ - m) = M - m := by ring
     nlinarith
   nlinarith [hE2, hamgm, hbounds.1, hbounds.2]
+
+/-- **Точная константа**: рэлеевская форма гессиана CE по логитам `≤ ½`
+(усиление `ce_hessian_rayleigh_le_one` с 1; из `var_le_half_norm_sq_fintype`). -/
+theorem ce_hessian_rayleigh_le_half {V : Type} [Fintype V] [Nonempty V] (p x : V → ℝ)
+    (hp : ∀ j, 0 ≤ p j) (hps : ∑ j, p j = 1) (hn : ∑ j, (x j) ^ 2 = 1) :
+    let μ : ℝ := ∑ j, p j * x j
+    (∑ j, p j * (x j) ^ 2) - μ ^ 2 ≤ 1 / 2 := by
+  intro μ
+  have h := Hagi.Optimization.SoftmaxJac.var_le_half_norm_sq_fintype p x hp hps
+  rw [hn] at h
+  linarith [h]
 
 /-- **Гессиан softmax-CE имеет λ_max ≤ 1.** Для `x` с `‖x‖₂ = 1`:
 `xᵀ(diag p − ppᵀ)x = Var_p(x) ≤ (M − m)²/4 ≤ (2(M² + m²))/4 ≤ 1` (Поповичу + `M², m² ≤ Σx²`).
