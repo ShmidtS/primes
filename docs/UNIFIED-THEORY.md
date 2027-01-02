@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 951 модулей, 10882 теорем, 3164 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 952 модулей, 10886 теорем, 3165 определений;
 `h_emp_*` — 103 вхождений по 36 файлам, из них доказаны как теоремы 10 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 
@@ -833,6 +833,12 @@ state-монотонность) — после; high (CE-метрика, cosine-
   Счётчиковая форма (`P2-463`): `fsSwitch`, `fsStay`, `sum_log_fsFactor`,
   `fixed_share_regret_counts`: `−log fsL N ≤ Σ −log p_t(σ t) + log K +
   stay·(−log(1−α)) + sw·log(K/α)`.
+* **[D] HardwareCost: модель стоимости ядра и отрицательные тесты (III.7).**
+  `Hagi.Runtime.HardwareCost` (`P2-472`): `cost aF aB aM aS simd br bytes spawns`
+  (α_FMA·SIMD + α_br·Branches + α_mem·Bytes + α_sync·Spawns), `cost_nonneg`,
+  `cost_parallel_loses` (α_FMA·saveSimd < α_sync·spawns ⇒ параллель дороже),
+  `bitmask_ctz_loses`, `pthread_window_loses` — измеренные опровержения
+  «0 умножений» (33.76 vs 6.37 ms) и «больше потоков» (261.1 vs 206.5 ms).
 * **[D] Строгая синергия смеси экспертов (Йенсен).** `log_two_point_strict`,
   `mixCE_pair_lt_avg`, `synergy_witness` (`P2-460`): при `p≠q>0` смесь `(p+q)/2`
   строго меньше среднего логарифмических потерь; конкретика `(9/10,1/10)` vs
