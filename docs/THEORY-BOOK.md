@@ -3142,6 +3142,23 @@ namespace тот же). Транзитивная зависимость: `Mixing
 нужен MVT/интегрирование по отрезку).
 `CI: PASS` (949 модулей, 10 774 → 10 778 теорем).
 
+**`P2-442` — якобиан softmax как оператор: `‖J x‖² ≤ ¼‖x‖²` (шаг 1–2 к ℓ₂-Липшицу).**
+Новый модуль `Hagi/Optimization/SoftmaxJac.lean` (1 def + 3 теоремы):
+- **`softJac`** (`def`): матрица `J(p) = diag p − p pᵀ` — якобиан softmax в точке `p`;
+- **`softJac_isHermitian`**: `J(p)` эрмитова (симметрична: `diag`, `vecMulVec` и `sub`);
+- **`inner_softJac`**: `⟪toEuclideanLin (softJac p) x, x⟫ = Σ p x² − (Σ p x)² = Var_p(x)`
+  (квадратичная форма якобиана = дисперсия);
+- **`softJac_norm_sq_le`**: при `p ≥ 0`, `Σp = 1` — `‖toEuclideanLin (softJac p) x‖² ≤ ¼‖x‖²`.
+  Доказательство (без спектральных теорем Mathlib, через свой собственный базис
+  `hT.eigenvectorBasis`): `λ_i = ⟪J b_i, b_i⟫ = Var_p(b_i) ∈ [0, ½]`
+  (`var_le_half_norm_sq`, неотрицательность `Var = Σ p (u−c)²`), значит `λ_i² ≤ ¼`;
+  `‖J x‖² = Σ (λ_i ⟪b_i,x⟫)²` (`polyOp_norm_sq` с `c = индикатор 1`, `K = 2`) `≤ ¼ Σ ⟪b_i,x⟫² = ¼‖x‖²`.
+Это операторная норма якобиана (`‖J‖ ≤ ½`): шаг 1–2 из пути к
+`‖softmax a − softmax b‖₂ ≤ ½‖a − b‖₂`. **Ещё не формализовано**: производная softDef
+вдоль направления (`p_i(d_i − Σ p_j d_j)`) и MVT по отрезку
+(`norm_image_sub_le_of_norm_deriv_le_segment`) — шаг 3.
+`CI: PASS` (949 → 950 модулей, 10 778 → 10 781 теорем, 3 144 → 3 145 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

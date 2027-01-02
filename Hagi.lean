@@ -887,6 +887,7 @@ import Hagi.Theory.WidthGrowth
 import Hagi.Theory.ThermoFieldEcology
 import Hagi.Theory.MDLSearchOrder
 import Hagi.Theory.HoltzItems
+import Hagi.Optimization.SoftmaxJac
 
 /-!
 # Формализация HAGI_v2
