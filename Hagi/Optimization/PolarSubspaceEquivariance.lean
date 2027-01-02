@@ -340,4 +340,32 @@ theorem ns_step_approx_sketch (QA : Matrix D r ℝ) (QC : Matrix r D ℝ) (Z : M
     nlinarith [abs_nonneg a, abs_nonneg b, abs_nonneg c, h1, h2]
   exact le_trans hL (mul_le_mul_of_nonneg_left hsk hcoef)
 
+/-- **F1 (v5): эквивариантность шага NS по тонким QR-факторам** `G = Q_R Z Q_Hᵀ`. -/
+theorem ns_step_equivariant_qr (QR QH : Matrix D rA ℝ) (Z : Matrix rA rA ℝ) (a b c : ℝ)
+    (hR : Matrix.transpose QR * QR = 1) (hH : Matrix.transpose QH * QH = 1) :
+    nsStep a b c (QR * Z * Matrix.transpose QH)
+      = QR * nsStep a b c Z * Matrix.transpose QH := by
+  simp only [nsStep]
+  exact ns_step_equivariant_rect QR (Matrix.transpose QH) Z a b c hR (by
+    rw [Matrix.transpose_transpose]; exact hH)
+
+omit [DecidableEq D] in
+/-- **F1 (v5): `dv = −Q_R (Z_O C_H)`** — `Q_Hᵀ Q_H = 1`, поэтому `O Hᵀ = Q_R Z_O C_H`. -/
+theorem qr_collapse_dv (QR QH : Matrix D rA ℝ) (ZO CH : Matrix rA rA ℝ)
+    (hH : Matrix.transpose QH * QH = 1) :
+    (QR * ZO * Matrix.transpose QH) * (QH * CH) = QR * ZO * CH := by
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (Matrix.transpose QH) QH CH, hH, Matrix.one_mul]
+
+/-- **F1 (v5): точный QR-коллапс** — при `G = Q_R (C_R C_Hᵀ) Q_Hᵀ` шаг считается на ядре
+`T×T` и поднимается обратно; градиент по `H` — тоже без транспонирования `C_H`. -/
+theorem qr_collapse_exact (QR QH : Matrix D rA ℝ) (CR CH : Matrix rA rA ℝ) (a b c : ℝ)
+    (hR : Matrix.transpose QR * QR = 1) (hH : Matrix.transpose QH * QH = 1) :
+    nsStep a b c (QR * (CR * Matrix.transpose CH) * Matrix.transpose QH)
+        = QR * nsStep a b c (CR * Matrix.transpose CH) * Matrix.transpose QH
+      ∧ (QR * nsStep a b c (CR * Matrix.transpose CH) * Matrix.transpose QH) * (QH * CH)
+        = QR * (nsStep a b c (CR * Matrix.transpose CH) * CH) := by
+  refine ⟨ns_step_equivariant_qr QR QH _ a b c hR hH, ?_⟩
+  simpa only [Matrix.mul_assoc] using qr_collapse_dv QR QH _ CH hH
+
 end Hagi.Optimization.PolarSubspaceEquivariance
