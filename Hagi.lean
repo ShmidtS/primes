@@ -888,6 +888,7 @@ import Hagi.Theory.ThermoFieldEcology
 import Hagi.Theory.MDLSearchOrder
 import Hagi.Theory.HoltzItems
 import Hagi.Optimization.SoftmaxJac
+import Hagi.Optimization.HBLowerBound
 
 /-!
 # Формализация HAGI_v2

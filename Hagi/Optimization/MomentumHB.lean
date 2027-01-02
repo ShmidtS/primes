@@ -476,8 +476,8 @@ theorem hb_spectral_mode (beta eta mu : ℝ) (hβ : 0 < beta)
 κ ≥ 1 выбор ρ = (√κ − 1)/(√κ + 1) даёт
 (1−ρ)²/(1+ρ)² = 1/κ — окно кривизны HB с β = ρ² покрывает
 масштаб [1/κ, 1] ровно. Это тождество, стоящее за
-Chebyshev-оптимальностью heavy-ball (нижняя √κ-граница —
-отдельная теорема, не претендуем). -/
+Chebyshev-оптимальностью heavy-ball (нижняя √κ-граница — отдельная теорема:
+доказана в `Hagi/Optimization/HBLowerBound.lean`, `hb_lower_bound`). -/
 theorem hb_rate_from_kappa (kappa : ℝ) (h : 1 ≤ kappa) :
     ((1 - (Real.sqrt kappa - 1) / (Real.sqrt kappa + 1))
         / (1 + (Real.sqrt kappa - 1) / (Real.sqrt kappa + 1))) ^ 2
