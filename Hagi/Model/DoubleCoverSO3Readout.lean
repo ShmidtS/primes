@@ -1,4 +1,5 @@
 import Mathlib.Tactic
+import Hagi.External.MemT.GDN2Spectral
 
 /-!
 # Двойное накрытие `SU(2) → SO(3)`: чтение спинора матрицей вращения
@@ -300,5 +301,31 @@ theorem rotM_isometry (w x y z : ℝ) (hq : w ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = 1)
   linear_combination 4 * (v 0 ^ 2 * y ^ 2 + v 0 ^ 2 * z ^ 2 - 2 * v 0 * v 1 * x * y
       - 2 * v 0 * v 2 * x * z + v 1 ^ 2 * x ^ 2 + v 1 ^ 2 * z ^ 2 - 2 * v 1 * v 2 * y * z
       + v 2 ^ 2 * x ^ 2 + v 2 ^ 2 * y ^ 2) * hq
+
+/-- **Итерационная нерастягиваемость** (`dotProduct`-форма): если отображение `T`
+не растягивает квадрат длины, то и любая его итерация `T^[t]` — нет. -/
+theorem nonexpansive_iterate {n : Type*} [Fintype n] (T : (n → ℝ) → (n → ℝ))
+    (hT : ∀ v, T v ⬝ᵥ T v ≤ v ⬝ᵥ v) :
+    ∀ (t : ℕ) (v : n → ℝ), (T^[t] v) ⬝ᵥ (T^[t] v) ≤ v ⬝ᵥ v := by
+  intro t
+  induction t with
+  | zero => intro v; simp
+  | succ t ih =>
+    intro v
+    rw [Function.iterate_succ_apply']
+    exact le_trans (hT _) (ih v)
+
+/-- **Композитный шаг TBPTT нерастяжим** (III.6): GDN-2 forget (`β ∈ [0,2]`,
+`gdn2_forget_nonexpansive`) после вращения `rotM` (изометрия `S³`, `rotM_isometry`)
+не растягивает длину. -/
+theorem tbptt_step_nonexpansive (w x y z : ℝ) (hq : w ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = 1)
+    (k : Fin 3 → ℝ) (hk : k ⬝ᵥ k = 1) (β : ℝ) (hβ0 : 0 ≤ β) (hβ2 : β ≤ 2)
+    (v : Fin 3 → ℝ) :
+    (fun i => (rotM w x y z *ᵥ v) i - β * (k ⬝ᵥ (rotM w x y z *ᵥ v)) * k i) ⬝ᵥ
+        (fun i => (rotM w x y z *ᵥ v) i - β * (k ⬝ᵥ (rotM w x y z *ᵥ v)) * k i)
+      ≤ v ⬝ᵥ v := by
+  have hiso := rotM_isometry w x y z hq v
+  have hforget := Hagi.External.MemT.gdn2_forget_nonexpansive k (rotM w x y z *ᵥ v) hk β hβ0 hβ2
+  exact le_trans hforget (le_of_eq hiso)
 
 end Hagi.Model.DoubleCoverSO3Readout
