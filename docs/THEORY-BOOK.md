@@ -3381,6 +3381,18 @@ namespace тот же). Транзитивная зависимость: `Mixing
   считается на ядре `T×T` и поднимается обратно; градиент по `H` — из того же ядра.
 `CI: PASS` (951 модуль, 10 831 теорема, 3 156 defs).
 
+**`P2-459` — часть III.5(a): дрейф на горизонте `L` — ошибка единичного кватерниона копится как `k·ε`.**
+- `Hagi/Model/DoubleCoverSO3Readout.lean`: `qrad q = √(qnormSq q)` — евклидова длина.
+- `qrad_mul`: `qrad (qmulv p q) = qrad p · qrad q`; `qrad_eq_one` (если `qnormSq q = 1`).
+- `qnormSq_add`: разложение `‖x+y‖² = ‖x‖² + ‖y‖² + 2⟨x,y⟩`; `inner_sq_le` — 4-мерная
+  Коши–Буняковская (`nlinarith` по тождеству Лагранжа); `inner_le_qrad`; `qrad_add_le` — треугольник.
+- `qmulv_add_right` / `qmulv_sub_right` / `qmulv_add_left` / `qmulv_sub_left` — билинейность `qmulv`.
+- **`qrad_qpow_sub_le`**: для единичных `q₁`, `q₀`:
+  `qrad (qpow k q₁ − qpow k q₀) ≤ k · qrad (q₁ − q₀)` — ошибка на шаг `ε` копится как `L·ε`
+  (шаг `qpow (k+1) = qmulv q (qpow k q)`; разложение `qmulv q₁(a−b) + qmulv (q₁−q₀)·b`).
+  При `q₁ = q₀` правая часть 0 ⇒ ноль ошибки на любом горизонте.
+`CI: PASS` (951 модуль, 10 846 теорем, 3 157 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

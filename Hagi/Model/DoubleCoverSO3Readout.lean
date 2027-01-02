@@ -180,4 +180,115 @@ theorem f5_relations_orders (q₀ q₁ : Quat) (h0 : qnormSq q₀ = 1) (h1 : qno
     rotQ_pow_three_of_relation (qmulv q₀ q₁) hp h3, rotQ_mul q₀ q₁ h0 h1⟩
 
 
+/-- Евклидова длина кватерниона: `qrad q = √(qnormSq q)`. -/
+noncomputable def qrad (q : Quat) : ℝ := Real.sqrt (qnormSq q)
+
+theorem qnormSq_nonneg (q : Quat) : 0 ≤ qnormSq q := by
+  simp only [qnormSq]; positivity
+
+theorem qrad_nonneg (q : Quat) : 0 ≤ qrad q := Real.sqrt_nonneg _
+
+theorem qrad_mul (p q : Quat) : qrad (qmulv p q) = qrad p * qrad q := by
+  rw [qrad, qrad, qrad, qnormSq_qmulv, Real.sqrt_mul (qnormSq_nonneg p)]
+
+theorem qrad_eq_one (q : Quat) (h : qnormSq q = 1) : qrad q = 1 := by
+  rw [qrad, h, Real.sqrt_one]
+
+theorem qnormSq_add (x y : Quat) :
+    qnormSq (x + y) = qnormSq x + qnormSq y
+      + 2 * (x.1 * y.1 + x.2.1 * y.2.1 + x.2.2.1 * y.2.2.1 + x.2.2.2 * y.2.2.2) := by
+  simp only [qnormSq, Prod.fst_add, Prod.snd_add]
+  ring
+
+theorem inner_sq_le (a b c d e f g h : ℝ) :
+    (a * e + b * f + c * g + d * h) ^ 2
+      ≤ (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) * (e ^ 2 + f ^ 2 + g ^ 2 + h ^ 2) := by
+  nlinarith [sq_nonneg (a * f - b * e), sq_nonneg (a * g - c * e),
+    sq_nonneg (a * h - d * e), sq_nonneg (b * g - c * f),
+    sq_nonneg (b * h - d * f), sq_nonneg (c * h - d * g)]
+
+theorem inner_le_qrad (x y : Quat) :
+    x.1 * y.1 + x.2.1 * y.2.1 + x.2.2.1 * y.2.2.1 + x.2.2.2 * y.2.2.2 ≤ qrad x * qrad y := by
+  have hsq : (x.1 * y.1 + x.2.1 * y.2.1 + x.2.2.1 * y.2.2.1 + x.2.2.2 * y.2.2.2) ^ 2
+      ≤ (qrad x * qrad y) ^ 2 := by
+    have h := inner_sq_le x.1 x.2.1 x.2.2.1 x.2.2.2 y.1 y.2.1 y.2.2.1 y.2.2.2
+    have hx : qnormSq x = (qrad x) ^ 2 := by
+      rw [qrad]; exact (Real.sq_sqrt (qnormSq_nonneg x)).symm
+    have hy : qnormSq y = (qrad y) ^ 2 := by
+      rw [qrad]; exact (Real.sq_sqrt (qnormSq_nonneg y)).symm
+    have hprod : qnormSq x * qnormSq y = (qrad x * qrad y) ^ 2 := by
+      rw [hx, hy]; ring
+    calc (x.1 * y.1 + x.2.1 * y.2.1 + x.2.2.1 * y.2.2.1 + x.2.2.2 * y.2.2.2) ^ 2
+        ≤ qnormSq x * qnormSq y := h
+      _ = (qrad x * qrad y) ^ 2 := hprod
+  exact le_of_sq_le_sq hsq (mul_nonneg (qrad_nonneg x) (qrad_nonneg y))
+
+theorem qrad_add_le (x y : Quat) : qrad (x + y) ≤ qrad x + qrad y := by
+  have h := qnormSq_add x y
+  have hI := inner_le_qrad x y
+  have hx : qnormSq x = (qrad x) ^ 2 := by
+    rw [qrad]; exact (Real.sq_sqrt (qnormSq_nonneg x)).symm
+  have hy : qnormSq y = (qrad y) ^ 2 := by
+    rw [qrad]; exact (Real.sq_sqrt (qnormSq_nonneg y)).symm
+  have hsq : qnormSq (x + y) ≤ (qrad x + qrad y) ^ 2 := by
+    rw [h, hx, hy]; nlinarith [hI]
+  calc qrad (x + y) = Real.sqrt (qnormSq (x + y)) := rfl
+    _ ≤ Real.sqrt ((qrad x + qrad y) ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = qrad x + qrad y := Real.sqrt_sq (by linarith [qrad_nonneg x, qrad_nonneg y])
+
+theorem qmulv_add_right (p a b : Quat) : qmulv p (a + b) = qmulv p a + qmulv p b := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;>
+    simp only [qmulv, qmul, Prod.fst_add, Prod.snd_add] <;> ring
+
+theorem qmulv_sub_right (p a b : Quat) : qmulv p (a - b) = qmulv p a - qmulv p b := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;>
+    simp only [qmulv, qmul, Prod.fst_sub, Prod.snd_sub] <;> ring
+
+theorem qmulv_add_left (a b q : Quat) : qmulv (a + b) q = qmulv a q + qmulv b q := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;>
+    simp only [qmulv, qmul, Prod.fst_add, Prod.snd_add] <;> ring
+
+theorem qmulv_sub_left (a b q : Quat) : qmulv (a - b) q = qmulv a q - qmulv b q := by
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_)) <;>
+    simp only [qmulv, qmul, Prod.fst_sub, Prod.snd_sub] <;> ring
+
+theorem qnormSq_qzero : qnormSq (0 : Quat) = 0 := by simp [qnormSq]
+
+theorem qrad_zero : qrad (0 : Quat) = 0 := by rw [qrad, qnormSq_qzero, Real.sqrt_zero]
+
+/-- **Дрейф на горизонте `L`: линейный рост ошибки** — для единичных кватернионов
+`‖q̂^k − q^k‖ ≤ k·‖q̂ − q‖` (ошибка на шаг ε копится как `L·ε`). -/
+theorem qrad_qpow_sub_le (q₁ q₀ : Quat) (h₁ : qnormSq q₁ = 1) (h₀ : qnormSq q₀ = 1) :
+    ∀ k : ℕ, qrad (qpow k q₁ - qpow k q₀) ≤ k * qrad (q₁ - q₀) := by
+  intro k
+  induction k with
+  | zero =>
+    rw [qpow, qpow, sub_self, qrad_zero]
+    simp
+  | succ k ih =>
+    have hstep : qpow (k + 1) q₁ - qpow (k + 1) q₀
+        = qmulv q₁ (qpow k q₁ - qpow k q₀) + qmulv (q₁ - q₀) (qpow k q₀) := by
+      rw [qpow, qpow]
+      have h1 : qmulv q₁ (qpow k q₁ - qpow k q₀)
+          = qmulv q₁ (qpow k q₁) - qmulv q₁ (qpow k q₀) := qmulv_sub_right q₁ _ _
+      have hsub : q₁ - (q₁ - q₀) = q₀ := by abel
+      have h2 : qmulv (q₁ - q₀) (qpow k q₀)
+          = qmulv q₁ (qpow k q₀) - qmulv q₀ (qpow k q₀) := by
+        have := qmulv_sub_left q₁ (q₁ - q₀) (qpow k q₀)
+        rw [hsub] at this
+        rw [this]; abel
+      rw [h1, h2]; abel
+    rw [hstep]
+    calc qrad (qmulv q₁ (qpow k q₁ - qpow k q₀) + qmulv (q₁ - q₀) (qpow k q₀))
+        ≤ qrad (qmulv q₁ (qpow k q₁ - qpow k q₀)) + qrad (qmulv (q₁ - q₀) (qpow k q₀)) :=
+          qrad_add_le _ _
+      _ = qrad q₁ * qrad (qpow k q₁ - qpow k q₀)
+            + qrad (q₁ - q₀) * qrad (qpow k q₀) := by rw [qrad_mul, qrad_mul]
+      _ = 1 * qrad (qpow k q₁ - qpow k q₀) + qrad (q₁ - q₀) * 1 := by
+          rw [qrad_eq_one q₁ h₁, qrad_eq_one (qpow k q₀) (qnormSq_qpow q₀ h₀ k)]
+      _ ≤ 1 * (k * qrad (q₁ - q₀)) + qrad (q₁ - q₀) * 1 := by
+          have hk := ih
+          nlinarith [qrad_nonneg (q₁ - q₀)]
+      _ = ↑(k + 1) * qrad (q₁ - q₀) := by push_cast; ring
+
 end Hagi.Model.DoubleCoverSO3Readout
