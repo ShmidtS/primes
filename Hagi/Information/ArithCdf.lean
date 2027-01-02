@@ -106,4 +106,80 @@ theorem cdf_freq_sum_le {K : ℕ} (P : Fin K → ℝ) (hP0 : ∀ i, 0 ≤ P i)
           Fintype.card_fin, nsmul_eq_mul, mul_one]
     _ = (GAIN : ℝ) + K := by rw [hP, mul_one]
 
+/-- Кумулятивная сумма частот: `C s = Σ_{i<s} freq i` (в ℝ). -/
+noncomputable def cdfC (freq : ℕ → ℕ) (s : ℕ) : ℝ :=
+  ∑ i ∈ Finset.range s, (freq i : ℝ)
+
+theorem cdfC_succ (freq : ℕ → ℕ) (s : ℕ) :
+    cdfC freq (s + 1) = cdfC freq s + (freq s : ℝ) := by
+  rw [cdfC, cdfC, Finset.sum_range_succ]
+
+theorem cdfC_mono (freq : ℕ → ℕ) (hs : ∀ i, 0 < freq i) {s s' : ℕ} (h : s ≤ s') :
+    cdfC freq s ≤ cdfC freq s' := by
+  unfold cdfC
+  apply Finset.sum_le_sum_of_subset_of_nonneg
+  · exact Finset.range_mono h
+  · intro i _ _; exact_mod_cast (hs i).le
+
+theorem cdfC_strict (freq : ℕ → ℕ) (hs : ∀ i, 0 < freq i) (s : ℕ) :
+    cdfC freq s < cdfC freq (s + 1) := by
+  rw [cdfC_succ]
+  have : (0 : ℝ) < (freq s : ℝ) := by exact_mod_cast hs s
+  linarith
+
+/-- Нижняя граница интервала символа `s` при масштабе `T` и длине `range`. -/
+noncomputable def encLo (T : ℝ) (freq : ℕ → ℕ) (s : ℕ) (lo range : ℝ) : ℝ :=
+  lo + range * cdfC freq s / T
+
+/-- Верхняя граница интервала символа `s`. -/
+noncomputable def encHi (T : ℝ) (freq : ℕ → ℕ) (s : ℕ) (lo range : ℝ) : ℝ :=
+  lo + range * cdfC freq (s + 1) / T
+
+/-- Значение декодера: приведённая точка `y = (x − lo)·T/range`. -/
+noncomputable def decodeVal (T lo range x : ℝ) : ℝ := (x - lo) * T / range
+
+/-- **Шаг декодера обратим**: точка `x` из интервала символа `s` даёт
+`C s ≤ y < C (s+1)`, то есть декодер попадает в полосу символа `s`. -/
+theorem decode_encode_step (freq : ℕ → ℕ) (T : ℝ) (hT : 0 < T)
+    (lo range x : ℝ) (hrange : 0 < range) (s : ℕ)
+    (hlo : encLo T freq s lo range ≤ x) (hhi : x < encHi T freq s lo range) :
+    cdfC freq s ≤ decodeVal T lo range x ∧ decodeVal T lo range x < cdfC freq (s + 1) := by
+  have h1 : range * cdfC freq s / T ≤ x - lo := by
+    have := hlo
+    unfold encLo at this
+    linarith
+  have h2 : x - lo < range * cdfC freq (s + 1) / T := by
+    have := hhi
+    unfold encHi at this
+    linarith
+  set y : ℝ := (x - lo) * T / range with hy
+  have hydef : y = decodeVal T lo range x := rfl
+  constructor
+  · have hkey : (range * cdfC freq s / T) * (T / range) = cdfC freq s := by
+      field_simp
+    have hstep := mul_le_mul_of_nonneg_right h1 (by positivity : 0 ≤ T / range)
+    rw [hkey] at hstep
+    calc cdfC freq s ≤ (x - lo) * (T / range) := hstep
+      _ = (x - lo) * T / range := by ring
+  · have hstep : (x - lo) * (T / range) < (range * cdfC freq (s + 1) / T) * (T / range) :=
+      mul_lt_mul_of_pos_right h2 (by positivity)
+    have hrhs : (range * cdfC freq (s + 1) / T) * (T / range) = cdfC freq (s + 1) := by
+      field_simp
+    rw [hrhs] at hstep
+    calc (x - lo) * T / range = (x - lo) * (T / range) := by ring
+      _ < cdfC freq (s + 1) := hstep
+
+/-- **Единственность символа**: полосу `[C s, C(s+1))` может занимать только один `s`
+(строгая монотонность `cdf` при положительных частотах). -/
+theorem decode_unique (freq : ℕ → ℕ) (hpos : ∀ i, 0 < freq i) {s s' : ℕ} {y : ℝ}
+    (h : cdfC freq s ≤ y ∧ y < cdfC freq (s + 1))
+    (h' : cdfC freq s' ≤ y ∧ y < cdfC freq (s' + 1)) : s = s' := by
+  rcases lt_trichotomy s s' with hlt | heq | hgt
+  · -- s < s': C(s+1) ≤ C s' ≤ y < C(s+1) — противоречие
+    have hle : cdfC freq (s + 1) ≤ cdfC freq s' := cdfC_mono freq hpos (by omega)
+    linarith [h.2, h'.1]
+  · exact heq
+  · have hle : cdfC freq (s' + 1) ≤ cdfC freq s := cdfC_mono freq hpos (by omega)
+    linarith [h'.2, h.1]
+
 end Hagi.Information.ArithCdf

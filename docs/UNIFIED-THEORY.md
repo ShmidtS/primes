@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 952 модулей, 10886 теорем, 3165 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 952 модулей, 10891 теорем, 3169 определений;
 `h_emp_*` — 103 вхождений по 36 файлам, из них доказаны как теоремы 10 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 
@@ -833,6 +833,10 @@ state-монотонность) — после; high (CE-метрика, cosine-
   Счётчиковая форма (`P2-463`): `fsSwitch`, `fsStay`, `sum_log_fsFactor`,
   `fixed_share_regret_counts`: `−log fsL N ≤ Σ −log p_t(σ t) + log K +
   stay·(−log(1−α)) + sw·log(K/α)`.
+* **[D] Обратимость шага арифметического кодера (III.7).** `cdfC`, `encLo`, `encHi`,
+  `decodeVal`, `decode_encode_step`, `decode_unique` (`P2-473`, `ArithCdf`):
+  точка `x ∈ [encLo, encHi)` даёт `C s ≤ decodeVal < C(s+1)`, и полосу занимает
+  только один `s` — `decode∘encode = id` на шаг.
 * **[D] HardwareCost: модель стоимости ядра и отрицательные тесты (III.7).**
   `Hagi.Runtime.HardwareCost` (`P2-472`): `cost aF aB aM aS simd br bytes spawns`
   (α_FMA·SIMD + α_br·Branches + α_mem·Bytes + α_sync·Spawns), `cost_nonneg`,
