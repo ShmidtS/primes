@@ -368,4 +368,27 @@ theorem qr_collapse_exact (QR QH : Matrix D rA ℝ) (CR CH : Matrix rA rA ℝ) (
   refine ⟨ns_step_equivariant_qr QR QH _ a b c hR hH, ?_⟩
   simpa only [Matrix.mul_assoc] using qr_collapse_dv QR QH _ CH hH
 
+/-- **Приближённый QR-коллапс (F1 + HMT-эскиз)**: если `G = Q_R Z Q_Hᵀ + E` с `‖E‖ ≤ ε`
+(ортогональные факторы), то шаг NS в ядре корректен с точностью
+`(|a| + |b|R² + 3|c|R⁴)·ε`, `R = ‖G‖ + ‖Q_R Z Q_Hᵀ‖`. Мост: `ns_step_equivariant_qr`
+(точный коллапс, P2-458) + `norm_nsStep_diff` (липшицевость, P2-457). -/
+theorem ns_step_approx_qr (QR QH : Matrix D rA ℝ) (Z : Matrix rA rA ℝ) (G : Matrix D D ℝ)
+    (a b c ε : ℝ)
+    (hR : Matrix.transpose QR * QR = 1) (hH : Matrix.transpose QH * QH = 1)
+    (hsk : ‖G - QR * Z * Matrix.transpose QH‖ ≤ ε) :
+    ‖nsStep a b c G - QR * nsStep a b c Z * Matrix.transpose QH‖
+      ≤ (|a| + |b| * (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 2
+          + 3 * |c| * (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 4) * ε := by
+  have heq : nsStep a b c (QR * Z * Matrix.transpose QH)
+      = QR * nsStep a b c Z * Matrix.transpose QH :=
+    ns_step_equivariant_qr QR QH Z a b c hR hH
+  rw [← heq]
+  have hL := norm_nsStep_diff a b c G (QR * Z * Matrix.transpose QH)
+  have hcoef : 0 ≤ |a| + |b| * (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 2
+      + 3 * |c| * (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 4 := by
+    have h1 : 0 ≤ (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 2 := sq_nonneg _
+    have h2 : 0 ≤ (‖G‖ + ‖QR * Z * Matrix.transpose QH‖) ^ 4 := by positivity
+    nlinarith [abs_nonneg a, abs_nonneg b, abs_nonneg c, h1, h2]
+  exact le_trans hL (mul_le_mul_of_nonneg_left hsk hcoef)
+
 end Hagi.Optimization.PolarSubspaceEquivariance

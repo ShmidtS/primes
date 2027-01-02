@@ -3462,6 +3462,14 @@ namespace тот же). Транзитивная зависимость: `Mixing
   - опирается на `tern_distortion_round` (`|x − tern x| ≤ 1/2` при `|x| ≤ 1`).
 `CI: PASS` (951 модуль, 10 867 теорем, 3 163 def).
 
+**`P2-466` — приближённый QR-коллапс: мост F1 (P2-458) + HMT-эскиз (P2-457).**
+- `Hagi/Optimization/PolarSubspaceEquivariance.lean`: **`ns_step_approx_qr`** — при
+  `Q_RᵀQ_R = 1`, `Q_HᵀQ_H = 1` и `‖G − Q_R Z Q_Hᵀ‖ ≤ ε`
+  `‖nsStep G − Q_R nsStep Z Q_Hᵀ‖ ≤ (|a| + |b|R² + 3|c|R⁴)·ε`, `R = ‖G‖ + ‖Q_R Z Q_Hᵀ‖`.
+  Соединяет точный коллапс (`ns_step_equivariant_qr`) и липшицевость (`norm_nsStep_diff`):
+  приближённое `RᵀH`-разложение сжимает шаг NS так же, как точное.
+`CI: PASS` (951 модуль, 10 868 теорем, 3 163 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

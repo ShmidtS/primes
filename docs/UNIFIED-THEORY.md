@@ -507,7 +507,7 @@ Solution-модуль, компаратор, аксиомы только `propex
 ## Открытые посылки
 
 <!-- AUTO:stats -->
-Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 951 модулей, 10867 теорем, 3163 определений;
+Авто-сводка (`scripts/DocStatsSync.py`, не править руками): 951 модулей, 10868 теорем, 3163 определений;
 `h_emp_*` — 103 вхождений по 36 файлам, из них доказаны как теоремы 10 (остальное — внешние посылки: эмпирика, физика, аппроксимации).
 <!-- /AUTO:stats -->
 
@@ -884,6 +884,9 @@ state-монотонность) — после; high (CE-метрика, cosine-
   Точный `RᵀH` коллапс (F1 v5): `ns_step_equivariant_qr` (`G = Q_R Z Q_Hᵀ` ⇒ шаг на `T×T` →
   подъём), `qr_collapse_dv` (`(Q_R Z_O Q_Hᵀ)(Q_H C_H) = Q_R Z_O C_H`, без `C_Hᵀ`),
   `qr_collapse_exact` (`G = Q_R (C_R C_Hᵀ) Q_Hᵀ`) (`P2-458`).
+  Приближённый QR-коллапс (`P2-466`): `ns_step_approx_qr` — при `‖G − Q_R Z Q_Hᵀ‖ ≤ ε`
+  шаг корректен с точностью `(|a| + |b|R² + 3|c|R⁴)ε` (мост `ns_step_equivariant_qr` +
+  `norm_nsStep_diff`).
   Von Neumann: `polar_pullback_nuclear`, `nuclear_pullback_lower_two`, `ssum_triangle`
   (`40b562c2`, `b3756032`, `29df790e`) — `⟨G, O⟩ ≥ ‖m‖_* − ‖G−m‖_*`. `polar_gershgorin_safe`.
   **[X]** «Проекция GPM, затем Polar» ломает защиту якоря — контрпример 2×2 (`b1e14227`).
