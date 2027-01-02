@@ -1218,6 +1218,55 @@ theorem hb_pair_second_order_vec (e v : ℕ → k → ℝ) (eta beta : ℝ)
     (fun m => herr m i) (fun m => hvel m i) n
 
 
+/-- **Оптимальные параметры дают точный темп ρ на всём спектре**:
+при `(η, β) = (4/(√L+√μ)², ((√L−√μ)/(√L+√μ))²)` любой корень
+характеристического полинома любой моды `λ ∈ [μ, L]` имеет
+`normSq = β = ρ²`. -/
+theorem hb_general_rate_root (L mu lam : ℝ) (hμ : 0 < mu) (hL : mu < L)
+    (hlam : mu ≤ lam) (hlamL : lam ≤ L) (z : ℂ)
+    (hroot : z ^ 2 - ((1 + ((Real.sqrt L - Real.sqrt mu) / (Real.sqrt L + Real.sqrt mu)) ^ 2
+        - (4 / (Real.sqrt L + Real.sqrt mu) ^ 2) * lam : ℝ) : ℂ) * z
+        + (((Real.sqrt L - Real.sqrt mu) / (Real.sqrt L + Real.sqrt mu)) ^ 2 : ℝ) = 0) :
+    z.normSq = ((Real.sqrt L - Real.sqrt mu) / (Real.sqrt L + Real.sqrt mu)) ^ 2 := by
+  set rho := (Real.sqrt L - Real.sqrt mu) / (Real.sqrt L + Real.sqrt mu) with hrho
+  set eta := 4 / (Real.sqrt L + Real.sqrt mu) ^ 2 with heta
+  set beta := rho ^ 2 with hbeta
+  have hmuL : mu ≤ L := le_of_lt hL
+  have hsqL : Real.sqrt L ^ 2 = L := Real.sq_sqrt (le_trans hμ.le hmuL)
+  have hsqm : Real.sqrt mu ^ 2 = mu := Real.sq_sqrt hμ.le
+  have hsq_lt : Real.sqrt mu < Real.sqrt L := by
+    by_contra h
+    push Not at h
+    have h1 := Real.sqrt_nonneg L
+    have h2 := Real.sqrt_nonneg mu
+    nlinarith [hsqL, hsqm, hL]
+  have hpos_diff : 0 < Real.sqrt L - Real.sqrt mu := by linarith
+  have hsum_pos : 0 < Real.sqrt L + Real.sqrt mu := by
+    have := Real.sqrt_nonneg L
+    have := Real.sqrt_pos.mpr hμ
+    linarith
+  have hrho_pos : 0 < rho := by rw [hrho]; positivity
+  have hrho_lt : rho < 1 := by
+    rw [hrho, div_lt_one hsum_pos]
+    have hsp := Real.sqrt_pos.mpr hμ
+    linarith
+  have hβpos : 0 < beta := by rw [hbeta]; positivity
+  have hβ1 : beta < 1 := by rw [hbeta]; nlinarith
+  have hwin := hb_general_window L mu lam hμ hmuL hlam hlamL
+  have hlampos : 0 < lam := lt_of_lt_of_le hμ hlam
+  exact hb_spectral_mode beta eta lam hβpos hβ1 hlampos hwin.1 hwin.2 z hroot
+
+/-- Темп `ρ` из `(L, μ)` равен классическому `(√κ−1)/(√κ+1)` при `κ = L/μ`. -/
+theorem hb_rate_eq_kappa (L mu : ℝ) (hμ : 0 < mu) (hL : 0 < L) :
+    (Real.sqrt L - Real.sqrt mu) / (Real.sqrt L + Real.sqrt mu)
+      = (Real.sqrt (L / mu) - 1) / (Real.sqrt (L / mu) + 1) := by
+  have hsq : Real.sqrt (L / mu) = Real.sqrt L / Real.sqrt mu :=
+    Real.sqrt_div hL.le mu
+  rw [hsq]
+  have hpos : 0 < Real.sqrt mu := Real.sqrt_pos.mpr hμ
+  have hne : Real.sqrt mu ≠ 0 := hpos.ne'
+  field_simp
+
 end Hagi.Optimization.HBRate
 
 namespace Hagi.Optimization.MomentumHB
