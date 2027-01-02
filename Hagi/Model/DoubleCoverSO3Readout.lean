@@ -83,4 +83,101 @@ theorem rotM_neg_one : rotM (-1) 0 0 0 = 1 := by
   simpa [rotM_one] using this
 
 
+/-- Кватернион как 4-вектор `(w, x, y, z)`. -/
+abbrev Quat := ℝ × ℝ × ℝ × ℝ
+
+/-- Умножение кватернионов на 4-векторах. -/
+noncomputable def qmulv (p q : Quat) : Quat :=
+  qmul p.1 p.2.1 p.2.2.1 p.2.2.2 q.1 q.2.1 q.2.2.1 q.2.2.2
+
+/-- Квадрат нормы кватерниона. -/
+noncomputable def qnormSq (q : Quat) : ℝ :=
+  q.1 ^ 2 + q.2.1 ^ 2 + q.2.2.1 ^ 2 + q.2.2.2 ^ 2
+
+/-- Матрица вращения кватерниона (формула `rotM`). -/
+noncomputable def rotQ (q : Quat) : Matrix (Fin 3) (Fin 3) ℝ :=
+  rotM q.1 q.2.1 q.2.2.1 q.2.2.2
+
+/-- Норма мультипликативна: `‖pq‖² = ‖p‖²·‖q‖²`. -/
+theorem qnormSq_qmulv (p q : Quat) :
+    qnormSq (qmulv p q) = qnormSq p * qnormSq q := by
+  simp only [qnormSq, qmulv, qmul]
+  ring
+
+/-- Гомоморфизм для единичных кватернионов (обёртка `rotM_mul`). -/
+theorem rotQ_mul (p q : Quat) (hp : qnormSq p = 1) (hq : qnormSq q = 1) :
+    rotQ (qmulv p q) = rotQ p * rotQ q := by
+  simp only [qnormSq] at hp hq
+  simp only [rotQ, qmulv]
+  exact rotM_mul p.1 p.2.1 p.2.2.1 p.2.2.2 q.1 q.2.1 q.2.2.1 q.2.2.2 hp hq
+
+/-- Единичный кватернион. -/
+noncomputable def qone : Quat := (1, 0, 0, 0)
+
+/-- `-1` в кватернионах. -/
+noncomputable def qneg : Quat := (-1, 0, 0, 0)
+
+theorem rotQ_qone : rotQ qone = 1 := by
+  simp only [rotQ, qone]
+  exact rotM_one
+
+theorem rotQ_qneg : rotQ qneg = 1 := by
+  simp only [rotQ, qneg]
+  exact rotM_neg_one
+
+theorem qnormSq_qone : qnormSq qone = 1 := by
+  simp [qnormSq, qone]
+
+/-- Степень кватерниона: `q⁰ = 1`, `qⁿ⁺¹ = q · qⁿ`. -/
+noncomputable def qpow : ℕ → Quat → Quat
+  | 0, _ => qone
+  | n + 1, q => qmulv q (qpow n q)
+
+theorem qnormSq_qpow (q : Quat) (h : qnormSq q = 1) :
+    ∀ n, qnormSq (qpow n q) = 1 := by
+  intro n
+  induction n with
+  | zero => exact qnormSq_qone
+  | succ n ih =>
+    rw [qpow, qnormSq_qmulv, h, ih, mul_one]
+
+theorem rotQ_qpow (q : Quat) (h : qnormSq q = 1) :
+    ∀ n, rotQ (qpow n q) = rotQ q ^ n := by
+  intro n
+  induction n with
+  | zero =>
+    simp only [qpow, pow_zero]
+    exact rotQ_qone
+  | succ n ih =>
+    rw [qpow, rotQ_mul q (qpow n q) h (qnormSq_qpow q h n), ih, pow_succ']
+
+/-- Соотношение `q⁵ = −1` у единичного `q` даёт `R(q)⁵ = 1` в `SO(3)` (порядок делит 5). -/
+theorem rotQ_pow_five_of_relation (q : Quat) (h : qnormSq q = 1) (h5 : qpow 5 q = qneg) :
+    rotQ q ^ 5 = 1 := by
+  rw [← rotQ_qpow q h 5, h5, rotQ_qneg]
+
+/-- Соотношение `q² = −1` даёт `R(q)² = 1` в `SO(3)` (порядок делит 2). -/
+theorem rotQ_pow_two_of_relation (q : Quat) (h : qnormSq q = 1) (h2 : qpow 2 q = qneg) :
+    rotQ q ^ 2 = 1 := by
+  rw [← rotQ_qpow q h 2, h2, rotQ_qneg]
+
+/-- Соотношение `q³ = −1` даёт `R(q)³ = 1` в `SO(3)` (порядок делит 3). -/
+theorem rotQ_pow_three_of_relation (q : Quat) (h : qnormSq q = 1) (h3 : qpow 3 q = qneg) :
+    rotQ q ^ 3 = 1 := by
+  rw [← rotQ_qpow q h 3, h3, rotQ_qneg]
+
+/-- **Ядро штрафа замыкания `F5`**: нули `R₂ᴵ(q₀,q₁) = ‖q₀⁵+1‖² + ‖q₁²+1‖² + ‖(q₀q₁)³+1‖²`
+(соотношения `q₀⁵ = q₁² = (q₀q₁)³ = −1` у единичных кватернионов) переносятся в `SO(3)`:
+`R(q₀)⁵ = 1`, `R(q₁)² = 1`, `R(q₀q₁)³ = 1` — представление `A₅` порядками `5, 2, 3`
+(`⟨a, b | a⁵ = b² = (ab)³ = 1⟩`). -/
+theorem f5_relations_orders (q₀ q₁ : Quat) (h0 : qnormSq q₀ = 1) (h1 : qnormSq q₁ = 1)
+    (h5 : qpow 5 q₀ = qneg) (h2 : qpow 2 q₁ = qneg)
+    (h3 : qpow 3 (qmulv q₀ q₁) = qneg) :
+    rotQ q₀ ^ 5 = 1 ∧ rotQ q₁ ^ 2 = 1 ∧ rotQ (qmulv q₀ q₁) ^ 3 = 1
+      ∧ rotQ (qmulv q₀ q₁) = rotQ q₀ * rotQ q₁ := by
+  have hp : qnormSq (qmulv q₀ q₁) = 1 := by rw [qnormSq_qmulv, h0, h1, mul_one]
+  exact ⟨rotQ_pow_five_of_relation q₀ h0 h5, rotQ_pow_two_of_relation q₁ h1 h2,
+    rotQ_pow_three_of_relation (qmulv q₀ q₁) hp h3, rotQ_mul q₀ q₁ h0 h1⟩
+
+
 end Hagi.Model.DoubleCoverSO3Readout
