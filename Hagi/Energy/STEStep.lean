@@ -233,5 +233,46 @@ theorem ste_loss_drop_vector {n : Type*} [Fintype n] [NormedAddCommGroup n]
   rw [hg2] at hdot ⊢
   nlinarith [h1, hdot, hsqm]
 
+/-- **Ширинная оценка тернарной решётки (строка)**: для `v : Fin d → ℝ` с масштабом
+`s > 0` и `|v i| ≤ s` покоординатный остаток `round` не превосходит `s/2`, поэтому
+`Σ_i (v i − s·tern(v i/s))² ≤ d·(s/2)²`. -/
+theorem tern_row_distortion {d : ℕ} (v : Fin d → ℝ) (s : ℝ) (hs : 0 < s)
+    (h : ∀ i, |v i| ≤ s) :
+    (∑ i : Fin d, (v i - s * tern (v i / s)) ^ 2) ≤ (d : ℝ) * (s / 2) ^ 2 := by
+  have hi : ∀ i : Fin d, (v i - s * tern (v i / s)) ^ 2 ≤ (s / 2) ^ 2 := by
+    intro i
+    have hb : |v i / s| ≤ 1 := by
+      rw [abs_div, abs_of_pos hs, div_le_one hs]
+      exact h i
+    have h2 : -(1 : ℝ) ≤ v i / s := (abs_le.mp hb).1
+    have h3 : v i / s ≤ 1 := (abs_le.mp hb).2
+    have hd := tern_distortion_round (v i / s) h2 h3
+    have hres : |v i - s * tern (v i / s)| ≤ s / 2 := by
+      have heq : v i - s * tern (v i / s) = s * (v i / s - tern (v i / s)) := by
+        field_simp
+      rw [heq, abs_mul, abs_of_pos hs]
+      nlinarith [hd]
+    calc (v i - s * tern (v i / s)) ^ 2 = |v i - s * tern (v i / s)| ^ 2 := (sq_abs _).symm
+      _ ≤ (s / 2) ^ 2 := by
+        nlinarith [hres, abs_nonneg (v i - s * tern (v i / s)), sq_nonneg (s / 2)]
+  calc (∑ i : Fin d, (v i - s * tern (v i / s)) ^ 2)
+      ≤ ∑ _i : Fin d, (s / 2) ^ 2 := Finset.sum_le_sum (fun i _ => hi i)
+    _ = (d : ℝ) * (s / 2) ^ 2 := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
+/-- **ε_approx-член по ширине `d`**: `‖v − s·Q(v)‖₂ ≤ √d·(s/2)` —
+ошибка аппроксимации тернарной решётки растёт как `√d`. -/
+theorem tern_row_norm_le {d : ℕ} (v : Fin d → ℝ) (s : ℝ) (hs : 0 < s)
+    (h : ∀ i, |v i| ≤ s) :
+    Real.sqrt (∑ i : Fin d, (v i - s * tern (v i / s)) ^ 2) ≤ Real.sqrt d * (s / 2) := by
+  have hbase := tern_row_distortion v s hs h
+  have hsq : (Real.sqrt d * (s / 2)) ^ 2 = (d : ℝ) * (s / 2) ^ 2 := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg d)]
+  calc Real.sqrt (∑ i : Fin d, (v i - s * tern (v i / s)) ^ 2)
+      ≤ Real.sqrt ((d : ℝ) * (s / 2) ^ 2) := Real.sqrt_le_sqrt hbase
+    _ = Real.sqrt d * (s / 2) := by
+        rw [← hsq]
+        exact Real.sqrt_sq (mul_nonneg (Real.sqrt_nonneg _) (by linarith))
+
 end Hagi.Energy
 
