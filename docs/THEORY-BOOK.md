@@ -3241,6 +3241,20 @@ namespace тот же). Транзитивная зависимость: `Mixing
 Оптимум семейства — `x₀ = 1` (Taylor–2).
 `CI: PASS` (950 модулей, 10 793 → 10 795 теорем).
 
+**`P2-449` — O8 конкретизирован: закон репликации спектра и предел ширины (`H − log k`).**
+`Hagi/Model/NTKSpectralEntropy.lean` (+5 теорем):
+- **`replicate_sum`**: сумма реплицированного спектра (каждое `λ i` `k` раз, тип `r × Fin k`)
+  равна `k·∑ λ`;
+- **`replicate_specEntropy`**: `H(rep_k) = log k + H(λ)` при том же следе `k·T`
+  (из `spectral_entropy_eq`: `log(kT) = log k + log T`, лог-момент умножается на `k`);
+- **`replicate_specEntropy_sub_log`**: `H(rep_k) − log k = H(λ)` — нормировка инвариантна;
+- **`replicate_rankEff`**: `(∑λ')²/∑λ'² = k·(∑λ)²/∑λ²` (эффективный ранг ×`k`);
+- **`replicate_specEntropy_tendsto`**: `H(rep_k)/log k → 1` при `k → ∞`
+  (`Tendsto`, `Real.tendsto_log_atTop`, `Filter.Tendsto.const_div_atTop`).
+Смысл для O8: при репликации (ширина ×`k`) спектральная энтропия расходится
+логарифмически; конечный объект — `H − log k` (или `H/log k → 1`), а не `H`.
+`CI: PASS` (950 модулей, 10 795 → 10 800 теорем).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

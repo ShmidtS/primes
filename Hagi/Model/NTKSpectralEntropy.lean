@@ -270,4 +270,94 @@ theorem logdet_eq_entropy_form (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
     uniform_spec_entropy lam T hTpos huni
   rw [hsumlog, hH]
 
+omit [Nonempty r] in
+/-- Сумма реплицированного спектра: каждое `λ i` берётся `k` раз. -/
+theorem replicate_sum (lam : r → ℝ) (k : ℕ) :
+    ∑ x : r × Fin k, lam x.1 = (k : ℝ) * ∑ i, lam i := by
+  rw [Fintype.sum_prod_type]
+  have h : ∀ i : r, ∑ _j : Fin k, lam i = (k : ℝ) * lam i := by
+    intro i
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  simp only [h]
+  rw [Finset.mul_sum]
+
+/-- **Закон репликации спектра**: если каждое собственное значение повторено `k`,
+энтропия растёт на `log k` — предел ширины расходится логарифмически. -/
+theorem replicate_specEntropy (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i) (k : ℕ) (hk : 0 < k) :
+    specEntropy (fun x : r × Fin k => lam x.1) ((k : ℝ) * T)
+      = Real.log (k : ℝ) + specEntropy lam T := by
+  have hTpos : 0 < T := by rw [hT]; exact Finset.sum_pos (fun i _ => hpos i) Finset.univ_nonempty
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  have _ : Nonempty (r × Fin k) := ⟨(Classical.arbitrary r, ⟨0, hk⟩)⟩
+  have hpos' : ∀ x : r × Fin k, 0 < (fun x : r × Fin k => lam x.1) x := fun x => hpos x.1
+  have hT' : (k : ℝ) * T = ∑ x : r × Fin k, lam x.1 := by
+    rw [hT]; exact (replicate_sum lam k).symm
+  rw [spectral_entropy_eq (fun x : r × Fin k => lam x.1) hpos' ((k : ℝ) * T) hT',
+    spectral_entropy_eq lam hpos T hT]
+  rw [Real.log_mul hkpos.ne' hTpos.ne']
+  have hsum : ∑ x : r × Fin k, lam x.1 * Real.log (lam x.1)
+      = (k : ℝ) * ∑ i, lam i * Real.log (lam i) := by
+    rw [Fintype.sum_prod_type]
+    have h : ∀ i : r, ∑ _j : Fin k, lam i * Real.log (lam i)
+        = (k : ℝ) * (lam i * Real.log (lam i)) := by
+      intro i
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp only [h]
+    rw [Finset.mul_sum]
+  rw [hsum]
+  have hkT : (k : ℝ) * T ≠ 0 := mul_ne_zero hkpos.ne' hTpos.ne'
+  field_simp
+  ring
+
+/-- Нормировка `H − log k` инвариантна к репликации спектра. -/
+theorem replicate_specEntropy_sub_log (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i) (k : ℕ) (hk : 0 < k) :
+    specEntropy (fun x : r × Fin k => lam x.1) ((k : ℝ) * T) - Real.log (k : ℝ)
+      = specEntropy lam T := by
+  rw [replicate_specEntropy lam hpos T hT k hk]
+  ring
+
+omit [Nonempty r] in
+/-- Эффективный ранг `(∑λ)²/∑λ²` масштабируется как `k` при репликации. -/
+theorem replicate_rankEff (lam : r → ℝ) (k : ℕ) (hk : 0 < k) (hz : ∑ i, lam i ^ 2 ≠ 0) :
+    (∑ x : r × Fin k, lam x.1) ^ 2 / (∑ x : r × Fin k, (lam x.1) ^ 2)
+      = (k : ℝ) * ((∑ i, lam i) ^ 2 / ∑ i, lam i ^ 2) := by
+  have h1 := replicate_sum lam k
+  have h2 : ∑ x : r × Fin k, (lam x.1) ^ 2 = (k : ℝ) * ∑ i, lam i ^ 2 := by
+    rw [Fintype.sum_prod_type]
+    have h : ∀ i : r, ∑ _j : Fin k, (lam i) ^ 2 = (k : ℝ) * (lam i) ^ 2 := by
+      intro i
+      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp only [h]
+    rw [Finset.mul_sum]
+  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
+  rw [h1, h2]
+  have : (k : ℝ) * ∑ i, lam i ^ 2 ≠ 0 := mul_ne_zero hkpos.ne' hz
+  field_simp
+
+/-- **Предел ширины (репликация)**: `H / log k → 1` — при репликации каждая ширина
+добавляет `log k` к энтропии, т.е. `H − log(width)` ограничена. -/
+theorem replicate_specEntropy_tendsto (lam : r → ℝ) (hpos : ∀ i, 0 < lam i)
+    (T : ℝ) (hT : T = ∑ i, lam i) :
+    Filter.Tendsto
+      (fun k : ℕ => specEntropy (fun x : r × Fin k => lam x.1) ((k : ℝ) * T)
+        / Real.log (k : ℝ))
+      Filter.atTop (nhds 1) := by
+  have hlogtop : Filter.Tendsto (fun k : ℕ => Real.log (k : ℝ)) Filter.atTop Filter.atTop :=
+    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have hc : Filter.Tendsto (fun k : ℕ => specEntropy lam T / Real.log (k : ℝ))
+      Filter.atTop (nhds 0) := hlogtop.const_div_atTop _
+  have h1 : Filter.Tendsto (fun k : ℕ => 1 + specEntropy lam T / Real.log (k : ℝ))
+      Filter.atTop (nhds 1) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add hc
+  refine h1.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 2] with k hk
+  have hk0 : 0 < k := by omega
+  have hk2 : (2 : ℝ) ≤ k := by exact_mod_cast hk
+  have hlogpos : 0 < Real.log (k : ℝ) := Real.log_pos (by linarith)
+  rw [replicate_specEntropy lam hpos T hT k hk0]
+  field_simp
+
+
 end Hagi.Model.NTKSpectralEntropy
