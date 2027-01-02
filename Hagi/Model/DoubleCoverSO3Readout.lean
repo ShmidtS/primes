@@ -291,4 +291,14 @@ theorem qrad_qpow_sub_le (q₁ q₀ : Quat) (h₁ : qnormSq q₁ = 1) (h₀ : qn
           nlinarith [qrad_nonneg (q₁ - q₀)]
       _ = ↑(k + 1) * qrad (q₁ - q₀) := by push_cast; ring
 
+/-- **Изометрия `S³ → SO(3)`**: для единичного кватерниона (`w²+x²+y²+z² = 1`)
+матрица вращения `rotM` сохраняет евклидову длину: `‖R(q)·v‖² = ‖v‖²`. -/
+theorem rotM_isometry (w x y z : ℝ) (hq : w ^ 2 + x ^ 2 + y ^ 2 + z ^ 2 = 1)
+    (v : Fin 3 → ℝ) :
+    (rotM w x y z *ᵥ v) ⬝ᵥ (rotM w x y z *ᵥ v) = v ⬝ᵥ v := by
+  simp only [dotProduct, Matrix.mulVec, rotM, Matrix.of_apply, Fin.sum_univ_three]
+  linear_combination 4 * (v 0 ^ 2 * y ^ 2 + v 0 ^ 2 * z ^ 2 - 2 * v 0 * v 1 * x * y
+      - 2 * v 0 * v 2 * x * z + v 1 ^ 2 * x ^ 2 + v 1 ^ 2 * z ^ 2 - 2 * v 1 * v 2 * y * z
+      + v 2 ^ 2 * x ^ 2 + v 2 ^ 2 * y ^ 2) * hq
+
 end Hagi.Model.DoubleCoverSO3Readout
