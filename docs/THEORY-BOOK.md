@@ -3419,6 +3419,19 @@ namespace тот же). Транзитивная зависимость: `Mixing
   + (N−1−m)(−log(1−α)) + m log(K/α)`.
 `CI: PASS` (951 модуль, 10 856 теорем, 3 160 defs).
 
+**`P2-462` — regret-форма Fixed-Share: телескоп логарифма теневого веса.**
+- `Hagi/Information/MixtureCoding.lean`:
+  - `fsFactor α σ t` — множитель тени (`1` при `t = 0`, `1−α` при продолжении, `α/K`
+    при переключении); `fsShadow_succ` (рекурсия тени через `fsFactor`),
+    `fsFactor_pos`, `fsShadow_pos` (положительность тени);
+  - `log_fsShadow`: `log s_N = log(1/K) + Σ_{t<N} log p_t(σ t) + Σ_{t<N} log f_t`
+    (индукция, `Real.log_mul`);
+  - **`fixed_share_regret`**: при `α ∈ (0,1)`, `p > 0`, `N ≥ 1`
+    `−log fsL N ≤ Σ_{t<N} (−log p_t(σ t)) + log K + Σ_{t<N} (−log f_t)`
+    (из `fsShadow_le_fsL` + монотонность `log`);
+    в форме счётчиков `Σ −log f_t = stay·(−log(1−α)) + sw·log(K/α)`.
+`CI: PASS` (951 модуль, 10 861 теорема, 3 161 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

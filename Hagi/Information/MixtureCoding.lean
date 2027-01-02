@@ -21,6 +21,8 @@ Hedge (`MirrorHedge`, `mwu_sqrt_bound`).
   эксперта + `log₂K + regret` нат/символ.
 -/
 
+open scoped BigOperators
+
 namespace Hagi.Information.MixtureCoding
 
 /-- CE смеси предикторов на символе: `-log Σ w_k p_k`. -/
@@ -342,5 +344,87 @@ theorem fsShadow_le_fsL [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ :
   obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
   exact le_trans (fsShadow_le_fsV p α σ hα0 hα1 hp hK t)
     (fsV_le_fsL p α hα0 hα1 hp hK (t + 1) (σ t))
+
+/-- Множитель тени на шаге `t`: `1` при `t = 0`, `1−α` при продолжении, `α/K` при переключении. -/
+noncomputable def fsFactor [DecidableEq K] (α : ℝ) (σ : ℕ → K) (t : ℕ) : ℝ :=
+  if t = 0 then 1 else if σ t = σ (t - 1) then (1 - α) else α / (Fintype.card K : ℝ)
+
+theorem fsShadow_succ [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K) (t : ℕ) :
+    fsShadow p α σ (t + 1) = fsShadow p α σ t * p t (σ t) * fsFactor α σ t := rfl
+
+theorem fsFactor_pos [DecidableEq K] (α : ℝ) (σ : ℕ → K) (hα0 : 0 < α) (hα1 : α < 1)
+    (hK : 0 < Fintype.card K) (t : ℕ) : 0 < fsFactor α σ t := by
+  unfold fsFactor
+  split_ifs with h0 hs
+  · exact one_pos
+  · linarith
+  · have hK' : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+    exact div_pos hα0 hK'
+
+theorem fsShadow_pos [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 < α) (hα1 : α < 1) (hp : ∀ t k, 0 < p t k) (hK : 0 < Fintype.card K) :
+    ∀ t, 0 < fsShadow p α σ t := by
+  intro t
+  induction t with
+  | zero =>
+    simp only [fsShadow]
+    exact div_pos one_pos (by exact_mod_cast hK)
+  | succ t ih =>
+    rw [fsShadow_succ]
+    exact mul_pos (mul_pos ih (hp t (σ t))) (fsFactor_pos α σ hα0 hα1 hK t)
+
+/-- **Телескоп логарифма теневого веса**:
+`log s_N = log(1/K) + Σ_{t<N} log p_t(σ t) + Σ_{t<N} log f_t`. -/
+theorem log_fsShadow [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 < α) (hα1 : α < 1) (hp : ∀ t k, 0 < p t k) (hK : 0 < Fintype.card K) :
+    ∀ N, Real.log (fsShadow p α σ N)
+      = Real.log (1 / (Fintype.card K : ℝ)) + (∑ t ∈ Finset.range N, Real.log (p t (σ t)))
+        + (∑ t ∈ Finset.range N, Real.log (fsFactor α σ t)) := by
+  intro N
+  induction N with
+  | zero =>
+    simp only [Finset.range_zero, Finset.sum_empty]
+    rw [fsShadow]
+    ring
+  | succ N ih =>
+    rw [fsShadow_succ]
+    have h1 : 0 < fsShadow p α σ N := fsShadow_pos p α σ hα0 hα1 hp hK N
+    have h2 : 0 < p N (σ N) := hp N (σ N)
+    have h3 : 0 < fsFactor α σ N := fsFactor_pos α σ hα0 hα1 hK N
+    rw [Real.log_mul (mul_pos h1 h2).ne' h3.ne', Real.log_mul h1.ne' h2.ne']
+    rw [ih, Finset.sum_range_succ, Finset.sum_range_succ]
+    ring
+
+/-- **Regret-форма Fixed-Share**: для горизонта `N ≥ 1`
+`−log (массы смеси) ≤ Σ −log p_t(σ t) + log K + Σ −log f_t`. -/
+theorem fixed_share_regret [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 < α) (hα1 : α < 1) (hp : ∀ t k, 0 < p t k) (hK : 0 < Fintype.card K) :
+    ∀ N, 1 ≤ N →
+      -Real.log (fsL p α N)
+        ≤ (∑ t ∈ Finset.range N, -Real.log (p t (σ t)))
+          + Real.log (Fintype.card K : ℝ)
+          + (∑ t ∈ Finset.range N, -Real.log (fsFactor α σ t)) := by
+  intro N hN
+  have hpos : 0 < fsShadow p α σ N := fsShadow_pos p α σ hα0 hα1 hp hK N
+  have hle : fsShadow p α σ N ≤ fsL p α N :=
+    fsShadow_le_fsL p α σ hα0.le (le_of_lt hα1) (fun t k => (hp t k).le) hK N hN
+  have hlog : Real.log (fsShadow p α σ N) ≤ Real.log (fsL p α N) := Real.log_le_log hpos hle
+  have h1 : -Real.log (fsL p α N) ≤ -Real.log (fsShadow p α σ N) := by linarith
+  have hform := log_fsShadow p α σ hα0 hα1 hp hK N
+  have h2 : -Real.log (fsShadow p α σ N)
+      = (∑ t ∈ Finset.range N, -Real.log (p t (σ t)))
+        + Real.log (Fintype.card K : ℝ)
+        + (∑ t ∈ Finset.range N, -Real.log (fsFactor α σ t)) := by
+    rw [hform]
+    have hS1 : -(∑ t ∈ Finset.range N, Real.log (p t (σ t)))
+        = ∑ t ∈ Finset.range N, -Real.log (p t (σ t)) := by
+      rw [Finset.sum_neg_distrib]
+    have hS2 : -(∑ t ∈ Finset.range N, Real.log (fsFactor α σ t))
+        = ∑ t ∈ Finset.range N, -Real.log (fsFactor α σ t) := by
+      rw [Finset.sum_neg_distrib]
+    have hlogK : Real.log (1 / (Fintype.card K : ℝ)) = -Real.log (Fintype.card K : ℝ) := by
+      rw [one_div, Real.log_inv]
+    linarith [hS1, hS2, hlogK]
+  exact le_trans h1 (le_of_eq h2)
 
 end Hagi.Information.MixtureCoding
