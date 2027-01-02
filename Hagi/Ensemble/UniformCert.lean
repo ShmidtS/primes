@@ -377,4 +377,88 @@ theorem calibrated_good_point {V K : Type*} [Fintype V]
   exact two_sided_good_point w d a b hw hw1 hlt hbd hc hεpos hcond
 
 
+/-- **Калиброванная масса по мощности класса**: при `θ = δ/(2|K|)` масса точек,
+равномерно ε-хороших для всего класса, `≥ 1 − δ` при
+`ε = (b−a)·√(ln(2|K|/δ)/2)`. -/
+theorem class_calibrated_mass {V K : Type*} [Fintype V]
+    [Nonempty V] [Fintype K] [Nonempty K] (w : V → ℝ) (d : K → V → ℝ)
+    (a b : ℝ) (hw : ∀ v, 0 < w v) (hw1 : ∑ v, w v = 1)
+    (hlt : a < b) (hbd : ∀ k v, d k v ∈ Set.Icc a b)
+    (hc : ∀ k, ∑ v, w v * d k v = 0)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    1 - δ ≤ ∑ v ∈ Finset.univ.filter
+      (fun v => ∀ k, |d k v|
+        < (b - a) * Real.sqrt (Real.log (2 * (Fintype.card K : ℝ) / δ) / 2)),
+      w v := by
+  have hMpos : (0 : ℝ) < (Fintype.card K : ℝ) := by
+    exact_mod_cast Fintype.card_pos
+  set θ : ℝ := δ / (2 * (Fintype.card K : ℝ)) with hθ
+  have hθ1 : 0 < θ := by rw [hθ]; positivity
+  have hcard1 : (1 : ℝ) ≤ (Fintype.card K : ℝ) := by
+    have h := Fintype.card_pos (α := K)
+    exact_mod_cast h
+  have hθ2 : θ < 1 := by
+    rw [hθ]
+    rw [div_lt_one (by positivity : (0:ℝ) < 2 * (Fintype.card K : ℝ))]
+    nlinarith [hδ1, hcard1]
+  have hmass := calibrated_two_sided_mass w d a b hw hw1 hlt hbd hc θ hθ1 hθ2
+  have h2Mθ : 2 * (Fintype.card K : ℝ) * θ = δ := by
+    rw [hθ]; field_simp
+  rw [h2Mθ] at hmass
+  -- 1/θ = 2|K|/δ
+  have hinv : 1 / θ = 2 * (Fintype.card K : ℝ) / δ := by
+    rw [hθ]; field_simp
+  rw [hinv] at hmass
+  exact hmass
+
+/-- **MDL-форма (III.2, часть PAC-Bayes)**: если `|K| ≤ 2^H`, порог `ε` можно взять
+`(b−a)·√((H·ln2 + ln(1/δ) + ln2)/2)`; сложность класса входит как `H·ln 2` бит. -/
+theorem class_calibrated_mass_bits {V K : Type*} [Fintype V]
+    [Nonempty V] [Fintype K] [Nonempty K] (w : V → ℝ) (d : K → V → ℝ)
+    (a b : ℝ) (hw : ∀ v, 0 < w v) (hw1 : ∑ v, w v = 1)
+    (hlt : a < b) (hbd : ∀ k v, d k v ∈ Set.Icc a b)
+    (hc : ∀ k, ∑ v, w v * d k v = 0)
+    (H : ℝ) (hcard : (Fintype.card K : ℝ) ≤ 2 ^ H)
+    {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ < 1) :
+    1 - δ ≤ ∑ v ∈ Finset.univ.filter
+      (fun v => ∀ k, |d k v|
+        < (b - a) * Real.sqrt (((H + 1) * Real.log 2 + Real.log (1 / δ)) / 2)),
+      w v := by
+  have hMpos : (0 : ℝ) < (Fintype.card K : ℝ) := by
+    exact_mod_cast Fintype.card_pos
+  have hbase := class_calibrated_mass w d a b hw hw1 hlt hbd hc hδ0 hδ1
+  -- сравнение порогов
+  have hlog2 : Real.log 2 = Real.log 2 := rfl
+  have h2Hpos : (0 : ℝ) < 2 ^ H := by positivity
+  have hlogM : Real.log (Fintype.card K : ℝ) ≤ H * Real.log 2 := by
+    have h := Real.log_le_log hMpos hcard
+    rwa [Real.log_rpow (by norm_num : (0:ℝ) < 2)] at h
+  have h2Mδ : (0 : ℝ) < 2 * (Fintype.card K : ℝ) / δ := by positivity
+  have hcmp : Real.log (2 * (Fintype.card K : ℝ) / δ)
+      ≤ (H + 1) * Real.log 2 + Real.log (1 / δ) := by
+    rw [Real.log_div (by positivity) hδ0.ne',
+      Real.log_mul (by norm_num : (2:ℝ) ≠ 0) (by positivity : (Fintype.card K : ℝ) ≠ 0),
+      Real.log_div (by norm_num : (1:ℝ) ≠ 0) hδ0.ne', Real.log_one]
+    linarith [hlogM]
+  have hsqrtle : Real.sqrt (Real.log (2 * (Fintype.card K : ℝ) / δ) / 2)
+      ≤ Real.sqrt (((H + 1) * Real.log 2 + Real.log (1 / δ)) / 2) := by
+    apply Real.sqrt_le_sqrt
+    linarith
+  have hbpos : 0 ≤ b - a := by linarith
+  have hle : (b - a) * Real.sqrt (Real.log (2 * (Fintype.card K : ℝ) / δ) / 2)
+      ≤ (b - a) * Real.sqrt (((H + 1) * Real.log 2 + Real.log (1 / δ)) / 2) :=
+    mul_le_mul_of_nonneg_left hsqrtle hbpos
+  have hsub : Finset.univ.filter
+      (fun v : V => ∀ k : K, |d k v|
+        < (b - a) * Real.sqrt (Real.log (2 * (Fintype.card K : ℝ) / δ) / 2))
+      ⊆ Finset.univ.filter
+      (fun v : V => ∀ k : K, |d k v|
+        < (b - a) * Real.sqrt (((H + 1) * Real.log 2 + Real.log (1 / δ)) / 2)) := by
+    intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
+    intro k
+    exact lt_of_lt_of_le (hv k) hle
+  exact le_trans hbase (Finset.sum_le_sum_of_subset_of_nonneg hsub
+    (fun v _ _ => le_of_lt (hw v)))
+
 end Hagi.Ensemble
