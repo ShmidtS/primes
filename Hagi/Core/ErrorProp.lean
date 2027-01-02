@@ -265,5 +265,68 @@ theorem cascadeGain_le_one
 
 end LinearCascade
 
+variable {n : Type*} [Fintype n]
+
+/-- Евклидова норма из `dotProduct`: `dpNorm v = √(v ⬝ᵥ v)`. -/
+noncomputable def dpNorm (v : n → ℝ) : ℝ := Real.sqrt (v ⬝ᵥ v)
+
+theorem dotProduct_self_nonneg (v : n → ℝ) : 0 ≤ v ⬝ᵥ v := by
+  rw [dotProduct]
+  exact Finset.sum_nonneg (fun i _ => mul_self_nonneg (v i))
+
+theorem dpNorm_nonneg (v : n → ℝ) : 0 ≤ dpNorm v := Real.sqrt_nonneg _
+
+theorem dpNorm_sq (v : n → ℝ) : (dpNorm v) ^ 2 = v ⬝ᵥ v :=
+  Real.sq_sqrt (dotProduct_self_nonneg v)
+
+/-- Коши–Буняковская в `dotProduct`-форме. -/
+theorem dotProduct_le_dpNorm_mul (v w : n → ℝ) : v ⬝ᵥ w ≤ dpNorm v * dpNorm w := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset n) v w
+  have h' : (v ⬝ᵥ w) ^ 2 ≤ (v ⬝ᵥ v) * (w ⬝ᵥ w) := by
+    simpa [dotProduct, sq] using h
+  have hB : 0 ≤ dpNorm v * dpNorm w := mul_nonneg (dpNorm_nonneg v) (dpNorm_nonneg w)
+  have hBsq : (dpNorm v * dpNorm w) ^ 2 = (v ⬝ᵥ v) * (w ⬝ᵥ w) := by
+    rw [mul_pow, dpNorm_sq, dpNorm_sq]
+  exact le_of_sq_le_sq (by rw [hBsq]; exact h') hB
+
+theorem dotProduct_add_expand (v w : n → ℝ) :
+    (v + w) ⬝ᵥ (v + w) = v ⬝ᵥ v + 2 * (v ⬝ᵥ w) + w ⬝ᵥ w := by
+  rw [add_dotProduct, dotProduct_add, dotProduct_add]
+  have hc : w ⬝ᵥ v = v ⬝ᵥ w := dotProduct_comm w v
+  linarith
+
+/-- Треугольник для `dpNorm`. -/
+theorem dpNorm_add_le (v w : n → ℝ) : dpNorm (v + w) ≤ dpNorm v + dpNorm w := by
+  have hexp := dotProduct_add_expand v w
+  have hcs := dotProduct_le_dpNorm_mul v w
+  have hsq : (v + w) ⬝ᵥ (v + w) ≤ (dpNorm v + dpNorm w) ^ 2 := by
+    rw [hexp]
+    have h1 := dpNorm_sq v
+    have h2 := dpNorm_sq w
+    nlinarith [hcs, h1, h2, dpNorm_nonneg v, dpNorm_nonneg w]
+  calc dpNorm (v + w) = Real.sqrt ((v + w) ⬝ᵥ (v + w)) := rfl
+    _ ≤ Real.sqrt ((dpNorm v + dpNorm w) ^ 2) := Real.sqrt_le_sqrt hsq
+    _ = dpNorm v + dpNorm w := Real.sqrt_sq (by linarith [dpNorm_nonneg v, dpNorm_nonneg w])
+
+/-- **Горизонт-граница TBPTT**: нерастягивающий ствол `T` (в `dotProduct`-норме) с
+остатком `‖r_t‖ ≤ ρ` копит ошибку линейно: `‖e_t‖ ≤ ‖e_0‖ + t·ρ`. -/
+theorem tbptt_horizon_bound (T : (n → ℝ) → (n → ℝ))
+    (hT : ∀ v, T v ⬝ᵥ T v ≤ v ⬝ᵥ v) (e r : ℕ → (n → ℝ)) (ρ : ℝ)
+    (hr : ∀ t, dpNorm (r t) ≤ ρ)
+    (hstep : ∀ t, e (t + 1) = T (e t) + r t) :
+    ∀ t, dpNorm (e t) ≤ dpNorm (e 0) + t * ρ := by
+  intro t
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    push_cast
+    have hTle : dpNorm (T (e t)) ≤ dpNorm (e t) := Real.sqrt_le_sqrt (hT (e t))
+    rw [hstep t]
+    calc dpNorm (T (e t) + r t) ≤ dpNorm (T (e t)) + dpNorm (r t) :=
+          dpNorm_add_le (T (e t)) (r t)
+      _ ≤ dpNorm (e t) + ρ := add_le_add hTle (hr t)
+      _ ≤ (dpNorm (e 0) + t * ρ) + ρ := by linarith
+      _ = dpNorm (e 0) + (t + 1) * ρ := by ring
+
 end Hagi.Core
 

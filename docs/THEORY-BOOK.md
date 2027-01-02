@@ -3507,6 +3507,16 @@ namespace тот же). Транзитивная зависимость: `Mixing
   минимизатор при масштабе на канал.
 `CI: PASS` (951 модуль, 10 875 теорем, 3 163 def).
 
+**`P2-471` — горизонт-граница TBPTT в `dotProduct`-норме (часть III.6).**
+- `Hagi/Core/ErrorProp.lean`:
+  - `dpNorm v = √(v ⬝ᵥ v)` — евклидова норма из `dotProduct` (`dpNorm_sq`, `dpNorm_nonneg`);
+  - `dotProduct_le_dpNorm_mul` — Коши–Буняковская (`Finset.sum_mul_sq_le_sq_mul_sq`);
+  - `dpNorm_add_le` — треугольник (через разложение `(v+w)⬝(v+w)`);
+  - **`tbptt_horizon_bound`**: если `T` нерастягивающ в `dotProduct`-норме
+    (`T v ⬝ᵥ T v ≤ v ⬝ᵥ v`), `e_{t+1} = T e_t + r_t`, `‖r_t‖ ≤ ρ`, то
+    `‖e_t‖ ≤ ‖e_0‖ + t·ρ` — линейный рост ошибки по горизонту.
+`CI: PASS` (951 модуль, 10 882 теоремы, 3 164 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
