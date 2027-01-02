@@ -3432,6 +3432,15 @@ namespace тот же). Транзитивная зависимость: `Mixing
     в форме счётчиков `Σ −log f_t = stay·(−log(1−α)) + sw·log(K/α)`.
 `CI: PASS` (951 модуль, 10 861 теорема, 3 161 def).
 
+**`P2-463` — regret-форма Fixed-Share в счётчиках переключений.**
+- `Hagi/Information/MixtureCoding.lean`: `fsSwitch σ N` / `fsStay σ N` — число
+  переключений/продолжений компаратора среди шагов `1..N−1`.
+- `sum_log_fsFactor`: `Σ_{t<N} log f_t = stay·log(1−α) + sw·log(α/K)`.
+- **`fixed_share_regret_counts`**: при `α ∈ (0,1)`, `p > 0`, `N ≥ 1`
+  `−log fsL N ≤ Σ_{t<N} (−log p_t(σ t)) + log K + stay·(−log(1−α)) + sw·log(K/α)`
+  — искомая регрет-форма `(m+1)ln K + N h₂(α)`-типа (точная версия через `stay`/`sw`).
+`CI: PASS` (951 модуль, 10 863 теоремы, 3 163 def).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —

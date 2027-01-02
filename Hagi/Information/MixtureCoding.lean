@@ -427,4 +427,60 @@ theorem fixed_share_regret [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (�
     linarith [hS1, hS2, hlogK]
   exact le_trans h1 (le_of_eq h2)
 
+/-- Число переключений компаратора среди шагов `1..t−1`. -/
+noncomputable def fsSwitch [DecidableEq K] (σ : ℕ → K) : ℕ → ℕ
+  | 0 => 0
+  | t + 1 => fsSwitch σ t + (if t = 0 then 0 else if σ t = σ (t - 1) then 0 else 1)
+
+/-- Число «продолжений» компаратора среди шагов `1..t−1`. -/
+noncomputable def fsStay [DecidableEq K] (σ : ℕ → K) : ℕ → ℕ
+  | 0 => 0
+  | t + 1 => fsStay σ t + (if t = 0 then 0 else if σ t = σ (t - 1) then 1 else 0)
+
+/-- Сумма логарифмов множителей тени в счётчиковой форме:
+`Σ_{t<N} log f_t = stay·log(1−α) + sw·log(α/K)`. -/
+theorem sum_log_fsFactor [DecidableEq K] (α : ℝ) (σ : ℕ → K) :
+    ∀ N, (∑ t ∈ Finset.range N, Real.log (fsFactor α σ t))
+      = (fsStay σ N : ℝ) * Real.log (1 - α)
+        + (fsSwitch σ N : ℝ) * Real.log (α / (Fintype.card K : ℝ)) := by
+  intro N
+  induction N with
+  | zero => simp [fsStay, fsSwitch]
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ih]
+    rcases eq_or_ne N 0 with h0 | hne
+    · subst h0
+      simp [fsFactor, fsStay, fsSwitch]
+    · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hne
+      by_cases hs : σ (k + 1) = σ k
+      · simp [fsFactor, fsStay, fsSwitch, hs]
+        ring
+      · simp [fsFactor, fsStay, fsSwitch, hs]
+        ring
+
+/-- **Regret-форма Fixed-Share в счётчиках переключений**:
+`−log fsL N ≤ Σ −log p_t(σ t) + log K + stay·(−log(1−α)) + sw·log(K/α)`. -/
+theorem fixed_share_regret_counts [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 < α) (hα1 : α < 1) (hp : ∀ t k, 0 < p t k) (hK : 0 < Fintype.card K) :
+    ∀ N, 1 ≤ N →
+      -Real.log (fsL p α N)
+        ≤ (∑ t ∈ Finset.range N, -Real.log (p t (σ t)))
+          + Real.log (Fintype.card K : ℝ)
+          + (fsStay σ N : ℝ) * (-Real.log (1 - α))
+          + (fsSwitch σ N : ℝ) * Real.log ((Fintype.card K : ℝ) / α) := by
+  intro N hN
+  have h1 := fixed_share_regret p α σ hα0 hα1 hp hK N hN
+  have hK' : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+  have hid : (∑ t ∈ Finset.range N, -Real.log (fsFactor α σ t))
+      = (fsStay σ N : ℝ) * (-Real.log (1 - α))
+        + (fsSwitch σ N : ℝ) * Real.log ((Fintype.card K : ℝ) / α) := by
+    have hld : Real.log ((Fintype.card K : ℝ) / α)
+        = -Real.log (α / (Fintype.card K : ℝ)) := by
+      rw [Real.log_div hK'.ne' hα0.ne', Real.log_div hα0.ne' hK'.ne']
+      ring
+    rw [Finset.sum_neg_distrib, sum_log_fsFactor α σ N, hld]
+    ring
+  rw [hid] at h1
+  simpa only [add_assoc] using h1
+
 end Hagi.Information.MixtureCoding
