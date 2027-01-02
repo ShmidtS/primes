@@ -168,4 +168,54 @@ theorem bypass_paralysis_eta (α p₁ η : ℝ) (hα0 : 0 < α) (hα1 : α < 1) 
 
 end SumVsMix
 
+/-- **Строгая Йенсен для двух точек**: `log((p+q)/2) > (log p + log q)/2` при `p≠q>0`
+(AM-GM строго: `(p+q)/2 > √(pq)`). -/
+theorem log_two_point_strict (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hne : p ≠ q) :
+    (Real.log p + Real.log q) / 2 < Real.log ((p + q) / 2) := by
+  have hpq : 0 < p * q := mul_pos hp hq
+  have hrpos : 0 < Real.sqrt (p * q) := Real.sqrt_pos.2 hpq
+  have hsq : Real.sqrt (p * q) ^ 2 = p * q := Real.sq_sqrt hpq.le
+  have hdiff : p - q ≠ 0 := sub_ne_zero.2 hne
+  have hsqpos : 0 < (p - q) ^ 2 := by positivity
+  have hsq2 : p * q < ((p + q) / 2) ^ 2 := by nlinarith [hsq, hsqpos]
+  have hsumpos : 0 < (p + q) / 2 := by linarith
+  have hgt : Real.sqrt (p * q) < (p + q) / 2 := by
+    nlinarith [hsq2, hsq, hrpos, hsumpos]
+  have h1 : Real.log (Real.sqrt (p * q)) < Real.log ((p + q) / 2) :=
+    Real.log_lt_log hrpos hgt
+  have h2 : (Real.log p + Real.log q) / 2 = Real.log (Real.sqrt (p * q)) := by
+    have hlogmul : Real.log (p * q) = Real.log p + Real.log q := Real.log_mul hp.ne' hq.ne'
+    have hlogsq : Real.log (p * q) = 2 * Real.log (Real.sqrt (p * q)) := by
+      rw [← hsq, Real.log_pow]
+      norm_num
+    linarith
+  linarith
+
+/-- **Строгий разрыв Йенсена для смеси двух экспертов**: при `p≠q>0` смесь `(p+q)/2`
+строго лучше среднего логарифмических потерь (посимвольная комплементарность). -/
+theorem mixCE_pair_lt_avg (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hne : p ≠ q) :
+    mixCE (fun _ : Fin 2 => (1 : ℝ) / 2) (fun i : Fin 2 => if i = 0 then p else q)
+      < ((-Real.log p) + (-Real.log q)) / 2 := by
+  unfold mixCE
+  have hsum : ∑ i : Fin 2, (1 : ℝ) / 2 * (if i = 0 then p else q) = (p + q) / 2 := by
+    rw [Fin.sum_univ_two]
+    simp
+    ring
+  rw [hsum]
+  have h := log_two_point_strict p q hp hq hne
+  linarith
+
+/-- **Свидетельство синергии (комплементарность)**: два эксперта на двух символах
+`(9/10, 1/10)` и `(1/10, 9/10)`: каждый одиночный эксперт суммарно платит
+`log(10/9) + log 10 ≈ 2.408`, смесь — `2·log 2 ≈ 1.386`. -/
+theorem synergy_witness :
+    2 * Real.log 2 < Real.log (10 / 9) + Real.log 10 := by
+  have h2 : Real.log 4 = 2 * Real.log 2 := by
+    have : (4 : ℝ) = 2 ^ 2 := by norm_num
+    rw [this, Real.log_pow]
+    norm_num
+  rw [← h2, ← Real.log_mul (by norm_num) (by norm_num)]
+  apply Real.log_lt_log (by norm_num)
+  norm_num
+
 end Hagi.Information.MixtureCoding
