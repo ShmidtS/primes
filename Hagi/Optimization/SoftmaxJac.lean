@@ -162,4 +162,62 @@ theorem softJac_norm_sq_le (p : Fin d → ℝ) (hp0 : ∀ i, 0 ≤ p i)
         exact mul_le_mul_of_nonneg_right hsq (sq_nonneg _)
 
 
+/-- Сдвиг аргумента: `shift z dd τ = z + τ·dd`. -/
+def shift (z dd : Fin d → ℝ) (τ : ℝ) : Fin d → ℝ := fun j => z j + τ * dd j
+
+/-- Производная нормирующей суммы `Z(τ) = Σ_j exp(z_j + τ dd_j)`. -/
+theorem hasDerivAt_expSum (z dd : Fin d → ℝ) (τ : ℝ) :
+    HasDerivAt (fun s => ∑ j, Real.exp (z j + s * dd j))
+      (∑ j, dd j * Real.exp (z j + τ * dd j)) τ := by
+  refine HasDerivAt.fun_sum (u := Finset.univ) fun j _ => ?_
+  have hlin := by
+    have h1 : HasDerivAt (fun s : ℝ => s * dd j) (dd j) τ := by
+      simpa using (hasDerivAt_id τ).mul_const (dd j)
+    exact h1.const_add (z j)
+  have h := (Real.hasDerivAt_exp (z j + τ * dd j)).comp τ hlin
+  exact h.congr_deriv (by ring)
+
+/-- Производная координаты softmax вдоль направления:
+`p_i·(dd_i − Σ p_j dd_j)`. -/
+theorem hasDerivAt_softDef_coord (z dd : Fin d → ℝ) (τ : ℝ) (i : Fin d) :
+    HasDerivAt (fun s => softDef (shift z dd s) i)
+      (softDef (shift z dd τ) i * (dd i - ∑ j, softDef (shift z dd τ) j * dd j)) τ := by
+  have hZ := hasDerivAt_expSum z dd τ
+  have _ : Nonempty (Fin d) := ⟨i⟩
+  have hE := by
+    have hlin := by
+      have h1 : HasDerivAt (fun s : ℝ => s * dd i) (dd i) τ := by
+        simpa using (hasDerivAt_id τ).mul_const (dd i)
+      exact h1.const_add (z i)
+    have h := (Real.hasDerivAt_exp (z i + τ * dd i)).comp τ hlin
+    exact h.congr_deriv (by
+      ring : Real.exp (z i + τ * dd i) * dd i = dd i * Real.exp (z i + τ * dd i))
+  have hZ0 : (∑ j, Real.exp (z j + τ * dd j)) ≠ 0 := by
+    exact ne_of_gt (Finset.sum_pos (fun j _ => Real.exp_pos _) Finset.univ_nonempty)
+  have hq := hE.div hZ (by simpa using hZ0)
+  -- функциональная часть
+  have hfun : (fun s => softDef (shift z dd s) i)
+      = fun s => Real.exp (z i + s * dd i) / ∑ j, Real.exp (z j + s * dd j) := by
+    funext s
+    simp [softDef, shift]
+  rw [hfun]
+  convert hq using 1
+  · -- равенство функций
+    funext s
+    rfl
+  · -- равенство производных
+    have hpi : softDef (shift z dd τ) i
+        = Real.exp (z i + τ * dd i) / (∑ j, Real.exp (z j + τ * dd j)) := by
+      simp [softDef, shift]
+    have hsum : (∑ j, softDef (shift z dd τ) j * dd j)
+        = (∑ j, dd j * Real.exp (z j + τ * dd j)) / (∑ j, Real.exp (z j + τ * dd j)) := by
+      simp only [softDef, shift]
+      rw [Finset.sum_div]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      ring
+    rw [hpi, hsum]
+    simp only [Function.comp_apply]
+    field_simp [hZ0]
+
+
 end Hagi.Optimization.SoftmaxJac

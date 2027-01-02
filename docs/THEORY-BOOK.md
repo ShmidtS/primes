@@ -3159,6 +3159,20 @@ namespace тот же). Транзитивная зависимость: `Mixing
 (`norm_image_sub_le_of_norm_deriv_le_segment`) — шаг 3.
 `CI: PASS` (949 → 950 модулей, 10 778 → 10 781 теорем, 3 144 → 3 145 defs).
 
+**`P2-443` — производная softmax вдоль направления (шаг 3 к ℓ₂-Липшицу).**
+`Hagi/Optimization/SoftmaxJac.lean` (+1 def +2 теоремы):
+- **`shift`** (`def`): `shift z dd τ = fun j => z j + τ·dd j` (сдвиг аргумента);
+- **`hasDerivAt_expSum`**: `d/dτ Σ_j exp(z_j + τ dd_j) = Σ_j dd_j·exp(z_j + τ dd_j)`
+  (через `HasDerivAt.fun_sum`, `Real.hasDerivAt_exp`, `const_add`);
+- **`hasDerivAt_softDef_coord`**: `d/dτ softDef(z + τ·dd)_i = p_i·(dd_i − Σ_j p_j dd_j)`,
+  где `p = softDef(z + τ·dd)` (частное: `HasDerivAt.div`, `field_simp`).
+Итого: производная softDef вдоль направления = `J(p)·dd`, где `J = softJac p` (P2-442).
+Осталось формализовать последний шаг 4: скалярный MVT для `τ ↦ ⟪Φ(τ), ŵ⟫`
+(`ŵ = Δ/‖Δ‖`, `Δ = softDef b − softDef a`, `Φ(τ) = softDef(a + τ·(b−a))`):
+производная `= ⟪J·(b−a), ŵ⟫`, норма `≤ ‖J(b−a)‖ ≤ ½‖b−a‖` (P2-442), откуда
+`‖Δ‖ = ⟪Δ, ŵ⟫ ≤ ½‖b−a‖`.
+`CI: PASS` (950 модулей, 10 781 → 10 783 теоремы).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
