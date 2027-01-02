@@ -198,4 +198,30 @@ theorem hb_lower_bound (L mu eta beta rho : ℝ)
     linarith
   exact rate_lower_algebra L mu rho hmu hL hrho.le hrho1 hkappa
 
+/-- Нижняя граница GD (`β = 0`): если `|1 − ηa| ≤ ρ` для всех мод `a ∈ [μ, L]`,
+то `ρ ≥ (L − μ)/(L + μ)` (классическая оценка; достигается `η* = 2/(L+μ)`). -/
+theorem gd_lower_bound (L mu eta rho : ℝ) (hmu : 0 < mu) (hL : mu ≤ L) (hη : 0 < eta)
+    (hrho0 : 0 ≤ rho) (hrho1 : rho < 1)
+    (hbound : ∀ a ∈ Set.Icc mu L, |1 - eta * a| ≤ rho) :
+    (L - mu) / (L + mu) ≤ rho := by
+  have hμ := hbound mu ⟨le_rfl, hL⟩
+  have hL' := hbound L ⟨hL, le_rfl⟩
+  have h1 : 1 - rho ≤ eta * mu := by
+    have := (abs_le.mp hμ).2
+    linarith
+  have h2 : eta * L ≤ 1 + rho := by
+    have := (abs_le.mp hL').1
+    linarith
+  have hpos : 0 < 1 - rho := by linarith
+  have hplus : 0 ≤ 1 + rho := by linarith
+  have hprod : eta * L * (1 - rho) ≤ (1 + rho) * (eta * mu) := by
+    have a1 : eta * L * (1 - rho) ≤ (1 + rho) * (1 - rho) := by nlinarith
+    have a2 : (1 + rho) * (1 - rho) ≤ (1 + rho) * (eta * mu) := by nlinarith
+    linarith
+  have hLmu : L * (1 - rho) ≤ mu * (1 + rho) := by
+    have h3 : eta * (L * (1 - rho)) ≤ eta * (mu * (1 + rho)) := by linarith
+    exact le_of_mul_le_mul_left h3 hη
+  rw [div_le_iff₀ (by linarith : 0 < L + mu)]
+  nlinarith
+
 end Hagi.Optimization.HBLower
