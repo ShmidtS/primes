@@ -41,4 +41,46 @@ theorem rotM_antipode (w x y z : ℝ) : rotM (-w) (-x) (-y) (-z) = rotM w x y z 
   funext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.of_apply] <;> ring
 
+/-- Умножение кватернионов (Гамильтон). -/
+noncomputable def qmul (w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂ : ℝ) :
+    ℝ × ℝ × ℝ × ℝ :=
+  (w₁*w₂ - x₁*x₂ - y₁*y₂ - z₁*z₂,
+   w₁*x₂ + x₁*w₂ + y₁*z₂ - z₁*y₂,
+   w₁*y₂ - x₁*z₂ + y₁*w₂ + z₁*x₂,
+   w₁*z₂ + x₁*y₂ - y₁*x₂ + z₁*w₂)
+
+/-- **Гомоморфизм `SU(2) → SO(3)`**: `R(q₁ q₂) = R(q₁) · R(q₂)`. -/
+theorem rotM_mul (w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂ : ℝ)
+    (h1 : w₁ ^ 2 + x₁ ^ 2 + y₁ ^ 2 + z₁ ^ 2 = 1)
+    (h2 : w₂ ^ 2 + x₂ ^ 2 + y₂ ^ 2 + z₂ ^ 2 = 1) :
+    rotM (qmul w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂).1
+         (qmul w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂).2.1
+         (qmul w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂).2.2.1
+         (qmul w₁ x₁ y₁ z₁ w₂ x₂ y₂ z₂).2.2.2
+      = rotM w₁ x₁ y₁ z₁ * rotM w₂ x₂ y₂ z₂ := by
+  unfold rotM qmul
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_three, Matrix.of_apply]
+  · linear_combination (-2 * (y₂ ^ 2 + z₂ ^ 2)) * h1 + (-2 * (y₁ ^ 2 + z₁ ^ 2)) * h2
+  · linear_combination (2 * (-w₂ * z₂ + x₂ * y₂)) * h1 + (2 * (-w₁ * z₁ + x₁ * y₁)) * h2
+  · linear_combination (2 * (w₂ * y₂ + x₂ * z₂)) * h1 + (2 * (w₁ * y₁ + x₁ * z₁)) * h2
+  · linear_combination (2 * (w₂ * z₂ + x₂ * y₂)) * h1 + (2 * (w₁ * z₁ + x₁ * y₁)) * h2
+  · linear_combination (-2 * (x₂ ^ 2 + z₂ ^ 2)) * h1 + (-2 * (x₁ ^ 2 + z₁ ^ 2)) * h2
+  · linear_combination (-2 * (w₂ * x₂ - y₂ * z₂)) * h1 + (-2 * (w₁ * x₁ - y₁ * z₁)) * h2
+  · linear_combination (2 * (-w₂ * y₂ + x₂ * z₂)) * h1 + (2 * (-w₁ * y₁ + x₁ * z₁)) * h2
+  · linear_combination (2 * (w₂ * x₂ + y₂ * z₂)) * h1 + (2 * (w₁ * x₁ + y₁ * z₁)) * h2
+  · linear_combination (-2 * (x₂ ^ 2 + y₂ ^ 2)) * h1 + (-2 * (x₁ ^ 2 + y₁ ^ 2)) * h2
+/-- Единичный кватернион читается единичной матрицей. -/
+theorem rotM_one : rotM 1 0 0 0 = 1 := by
+  unfold rotM
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.of_apply]
+
+/-- `-1` читается единичной матрицей (антипод-ядро `{±1}`). -/
+theorem rotM_neg_one : rotM (-1) 0 0 0 = 1 := by
+  have := rotM_antipode 1 0 0 0
+  simpa [rotM_one] using this
+
+
 end Hagi.Model.DoubleCoverSO3Readout
