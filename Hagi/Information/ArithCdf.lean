@@ -182,4 +182,23 @@ theorem decode_unique (freq : ℕ → ℕ) (hpos : ∀ i, 0 < freq i) {s s' : �
   · have hle : cdfC freq (s' + 1) ≤ cdfC freq s := cdfC_mono freq hpos (by omega)
     linarith [h'.2, h.1]
 
+/-- **Целочисленная ширина интервала символа**: при `range ≥ T` и `freq s > 0`
+разность `⌊range·C(s+1)/T⌋ − ⌊range·C(s)/T⌋ ≥ 1` — интервал символа в целочисленном
+координатном кодере не схлопывается (floor-аналог `cdf_strict_mono`). -/
+theorem int_width_pos (freq : ℕ → ℕ) (T range s : ℕ) (hT : 0 < T)
+    (hpos : 0 < freq s) (hrange : T ≤ range) :
+    1 ≤ (range * (∑ i ∈ Finset.range (s + 1), freq i)) / T
+          - (range * (∑ i ∈ Finset.range s, freq i)) / T := by
+  rw [Finset.sum_range_succ]
+  set B := range * (∑ i ∈ Finset.range s, freq i) with hB
+  have hA : range * ((∑ i ∈ Finset.range s, freq i) + freq s)
+      = B + range * freq s := by
+    rw [hB]; ring
+  rw [hA]
+  have hf : T ≤ range * freq s := le_trans hrange (Nat.le_mul_of_pos_right range hpos)
+  have hle : B + T ≤ B + range * freq s := by omega
+  have hdiv : (B + T) / T ≤ (B + range * freq s) / T := Nat.div_le_div_right hle
+  rw [Nat.add_div_right B hT] at hdiv
+  omega
+
 end Hagi.Information.ArithCdf
