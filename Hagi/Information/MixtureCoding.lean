@@ -218,4 +218,129 @@ theorem synergy_witness :
   apply Real.log_lt_log (by norm_num)
   norm_num
 
+variable {K : Type*} [Fintype K]
+
+/-- Ненормированный вес Fixed-Share перед наблюдением `t`:
+`v₀ = 1/K`, `v_{t+1}(k) = p_{t,k}·((1−α)·v_t(k) + (α/K)·Σ_j v_t(j))`. -/
+noncomputable def fsV (p : ℕ → K → ℝ) (α : ℝ) : ℕ → K → ℝ
+  | 0 => fun _ => (1 : ℝ) / (Fintype.card K : ℝ)
+  | t + 1 => fun k =>
+      p t k * ((1 - α) * fsV p α t k + α / (Fintype.card K : ℝ) * ∑ j, fsV p α t j)
+
+/-- Сумма ненормированных весов (предсказательная масса смеси). -/
+noncomputable def fsL (p : ℕ → K → ℝ) (α : ℝ) (t : ℕ) : ℝ := ∑ k, fsV p α t k
+
+theorem fsV_zero (p : ℕ → K → ℝ) (α : ℝ) : fsV p α 0 = fun _ => (1 : ℝ) / (Fintype.card K : ℝ) := by
+  rfl
+
+theorem fsV_succ (p : ℕ → K → ℝ) (α : ℝ) (t : ℕ) (k : K) :
+    fsV p α (t + 1) k
+      = p t k * ((1 - α) * fsV p α t k + α / (Fintype.card K : ℝ) * fsL p α t) := by
+  rfl
+
+theorem fsV_nonneg (p : ℕ → K → ℝ) (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
+    (hp : ∀ t k, 0 ≤ p t k) (hK : 0 < Fintype.card K) :
+    ∀ t k, 0 ≤ fsV p α t k := by
+  intro t
+  induction t with
+  | zero =>
+    intro k
+    rw [fsV_zero]
+    exact div_nonneg zero_le_one (Nat.cast_nonneg _)
+  | succ t ih =>
+    intro k
+    rw [fsV_succ]
+    have hsum : 0 ≤ fsL p α t := Finset.sum_nonneg (fun j _ => ih j)
+    have hcard : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+    have h1 : 0 ≤ (1 - α) * fsV p α t k := mul_nonneg (by linarith) (ih k)
+    have h2 : 0 ≤ α / (Fintype.card K : ℝ) * fsL p α t :=
+      mul_nonneg (div_nonneg hα0 hcard.le) hsum
+    exact mul_nonneg (hp t k) (add_nonneg h1 h2)
+
+theorem fsV_le_fsL (p : ℕ → K → ℝ) (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1)
+    (hp : ∀ t k, 0 ≤ p t k) (hK : 0 < Fintype.card K) (t : ℕ) (k : K) :
+    fsV p α t k ≤ fsL p α t := by
+  unfold fsL
+  exact Finset.single_le_sum (fun j _ => fsV_nonneg p α hα0 hα1 hp hK t j) (Finset.mem_univ k)
+
+/-- Теневой вес пути компаратора `σ`: `s₀ = 1/K`,
+`s_{t+1} = s_t · p_t(σ t) · [1 (t=0); (1−α) (σ t = σ(t−1)); α/K (переключение)]`. -/
+noncomputable def fsShadow [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K) : ℕ → ℝ
+  | 0 => (1 : ℝ) / (Fintype.card K : ℝ)
+  | t + 1 => fsShadow p α σ t * p t (σ t) *
+      (if t = 0 then 1 else if σ t = σ (t - 1) then (1 - α) else α / (Fintype.card K : ℝ))
+
+theorem fsL_zero (p : ℕ → K → ℝ) (α : ℝ) (hK : 0 < Fintype.card K) : fsL p α 0 = 1 := by
+  unfold fsL
+  rw [show (fun _ : K => fsV p α 0 _) = (fun _ : K => (1 : ℝ) / (Fintype.card K : ℝ)) from by
+    funext k; rw [fsV_zero]]
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  have h : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+  field_simp
+
+/-- **Теневой вес ≤ вес компаратора**: `s_{t+1} ≤ v_{t+1}(σ t)` (неотрицательность `p ≥ 0`). -/
+theorem fsShadow_le_fsV [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hp : ∀ t k, 0 ≤ p t k) (hK : 0 < Fintype.card K) :
+    ∀ t, fsShadow p α σ (t + 1) ≤ fsV p α (t + 1) (σ t) := by
+  intro t
+  induction t with
+  | zero =>
+    rw [fsShadow, fsV_succ, fsL_zero p α hK]
+    simp only [↓reduceIte, mul_one]
+    have h1 : fsShadow p α σ 0 = (1 : ℝ) / (Fintype.card K : ℝ) := rfl
+    have h2 : fsV p α 0 (σ 0) = (1 : ℝ) / (Fintype.card K : ℝ) := rfl
+    rw [h1, h2]
+    have hK' : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+    have hcomb : (1 - α) * (1 / (Fintype.card K : ℝ)) + α / (Fintype.card K : ℝ)
+        = 1 / (Fintype.card K : ℝ) := by field_simp; ring
+    rw [hcomb]
+    exact le_of_eq (by ring)
+  | succ t ih =>
+    rw [fsV_succ, fsShadow]
+    simp only [Nat.succ_ne_zero, Nat.add_sub_cancel, ↓reduceIte]
+    have hcard : (0 : ℝ) < (Fintype.card K : ℝ) := by exact_mod_cast hK
+    have hL : fsV p α (t + 1) (σ t) ≤ fsL p α (t + 1) :=
+      fsV_le_fsL p α hα0 hα1 hp hK (t + 1) (σ t)
+    by_cases hs : σ (t + 1) = σ t
+    · rw [hs]
+      simp only [↓reduceIte]
+      have hv : (1 - α) * fsShadow p α σ (t + 1)
+          ≤ (1 - α) * fsV p α (t + 1) (σ t) :=
+        mul_le_mul_of_nonneg_left ih (by linarith)
+      have hsum : 0 ≤ α / (Fintype.card K : ℝ) * fsL p α (t + 1) :=
+        mul_nonneg (div_nonneg hα0 hcard.le)
+          (Finset.sum_nonneg (fun j _ => fsV_nonneg p α hα0 hα1 hp hK (t + 1) j))
+      calc fsShadow p α σ (t + 1) * p (t + 1) (σ t) * (1 - α)
+          = p (t + 1) (σ t) * ((1 - α) * fsShadow p α σ (t + 1)) := by ring
+        _ ≤ p (t + 1) (σ t)
+              * ((1 - α) * fsV p α (t + 1) (σ t)
+                  + α / (Fintype.card K : ℝ) * fsL p α (t + 1)) := by
+            apply mul_le_mul_of_nonneg_left _ (hp _ _)
+            linarith
+    · simp only [hs, ↓reduceIte]
+      have hle : α / (Fintype.card K : ℝ) * fsShadow p α σ (t + 1)
+          ≤ α / (Fintype.card K : ℝ) * fsL p α (t + 1) :=
+        mul_le_mul_of_nonneg_left (le_trans ih hL) (div_nonneg hα0 hcard.le)
+      have hv' : 0 ≤ (1 - α) * fsV p α (t + 1) (σ (t + 1)) :=
+        mul_nonneg (by linarith) (fsV_nonneg p α hα0 hα1 hp hK (t + 1) (σ (t + 1)))
+      calc fsShadow p α σ (t + 1) * p (t + 1) (σ (t + 1))
+              * (α / (Fintype.card K : ℝ))
+          = p (t + 1) (σ (t + 1))
+              * (α / (Fintype.card K : ℝ) * fsShadow p α σ (t + 1)) := by ring
+        _ ≤ p (t + 1) (σ (t + 1))
+              * ((1 - α) * fsV p α (t + 1) (σ (t + 1))
+                  + α / (Fintype.card K : ℝ) * fsL p α (t + 1)) := by
+            apply mul_le_mul_of_nonneg_left _ (hp _ _)
+            linarith
+
+/-- **Fixed-Share: теневой вес ≤ масса смеси** — для горизонта `N ≥ 1`
+`s_N ≤ Σ_k v_N(k)` (отсюда `−log fsL N ≤ −log s_N` — регрет-форма). -/
+theorem fsShadow_le_fsL [DecidableEq K] (p : ℕ → K → ℝ) (α : ℝ) (σ : ℕ → K)
+    (hα0 : 0 ≤ α) (hα1 : α ≤ 1) (hp : ∀ t k, 0 ≤ p t k) (hK : 0 < Fintype.card K) :
+    ∀ N, 1 ≤ N → fsShadow p α σ N ≤ fsL p α N := by
+  intro N hN
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : N ≠ 0)
+  exact le_trans (fsShadow_le_fsV p α σ hα0 hα1 hp hK t)
+    (fsV_le_fsL p α hα0 hα1 hp hK (t + 1) (σ t))
+
 end Hagi.Information.MixtureCoding
