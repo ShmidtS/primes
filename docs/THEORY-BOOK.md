@@ -3354,6 +3354,23 @@ namespace тот же). Транзитивная зависимость: `Mixing
   `two_branch_min_clipped`: `η_B` и `min(A/(2Q), c)`).
 `CI: PASS` (951 модуль, 10 824 теоремы, 3 155 defs).
 
+**`P2-457` — Приближённый HMT-эскиз полярки: шаг NS липшицев с явной константой.**
+- `Hagi/Optimization/PolarSubspaceEquivariance.lean`: добавлены
+  `import Mathlib.Analysis.Matrix.Normed` и `open scoped Matrix.Norms.Frobenius`
+  (норма Фробениуса как `NormedRing` — `norm_mul_le`, `Matrix.frobenius_norm_transpose`).
+- `nsStep a b c X = a•X + b•(XXᵀX) + c•(XXᵀXXᵀX)` — шаг Ньютона–Шульца как функция матрицы.
+- `norm_cubic_diff`: `‖GGᵀG − SSᵀS‖ ≤ (‖G‖² + ‖G‖‖S‖ + ‖S‖²)·‖G−S‖` — точное разложение
+  `(G−S)GᵀG + S(G−S)ᵀG + SSᵀ(G−S)`.
+- `norm_quintic_diff`: `‖GGᵀGGᵀG − SSᵀSSᵀS‖ ≤ 3(‖G‖+‖S‖)⁴·‖G−S‖` (через `A = GGᵀ`,
+  `A²−B² = A(A−B) + (A−B)B`; коэффициент 3 — из `R⁴ + 2R⁴`).
+- `norm_nsStep_diff`: `‖nsStep G − nsStep S‖ ≤ (|a| + |b|R² + 3|c|R⁴)·‖G−S‖`, `R = ‖G‖+‖S‖`.
+- **`ns_step_approx_sketch`** (v6, приближённый HMT-эскиз): при `Q_AᵀQ_A = 1`, `Q_CQ_Cᵀ = 1`
+  и `‖G − Q_A Z Q_C‖ ≤ ε`:
+  `‖nsStep G − Q_A nsStep Z Q_C‖ ≤ (|a| + |b|(‖G‖+‖Q_A Z Q_C‖)² + 3|c|(‖G‖+‖Q_A Z Q_C‖)⁴)·ε`.
+  Погрешность скеча переносится в результат шага с явной константой (константа для шага,
+  не зависит от `σ_min(Z)` — это отдельная липшицевость полярного фактора).
+`CI: PASS` (951 модуль, 10 828 теорем, 3 156 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
