@@ -220,4 +220,204 @@ theorem hasDerivAt_softDef_coord (z dd : Fin d → ℝ) (τ : ℝ) (i : Fin d) :
     field_simp [hZ0]
 
 
+/-- Билинейная форма якобиана: `⟪J v, w⟫ = Σ p v w − (Σ p v)(Σ p w)`. -/
+theorem inner_softJac_apply (p : Fin d → ℝ) (v w : EuclideanSpace ℝ (Fin d)) :
+    ⟪Matrix.toEuclideanLin (softJac p) v, w⟫_ℝ
+      = (∑ i, p i * WithLp.ofLp v i * WithLp.ofLp w i)
+        - (∑ i, p i * WithLp.ofLp v i) * (∑ i, p i * WithLp.ofLp w i) := by
+  classical
+  have hcoord : ∀ u w' : EuclideanSpace ℝ (Fin d),
+      ⟪u, w'⟫_ℝ = ∑ k, WithLp.ofLp u k * WithLp.ofLp w' k := by
+    intro u w'
+    simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, mul_comm]
+  have hT : ∀ k, WithLp.ofLp (Matrix.toEuclideanLin (softJac p) v) k =
+      ∑ l, (softJac p) k l * WithLp.ofLp v l := by
+    intro k
+    simp [Matrix.toEuclideanLin, Matrix.toLpLin_apply, WithLp.ofLp_toLp,
+      Matrix.mulVec, dotProduct]
+  have hrow : ∀ k, (∑ l, (softJac p) k l * WithLp.ofLp v l)
+      = p k * WithLp.ofLp v k - p k * (∑ l, p l * WithLp.ofLp v l) := by
+    intro k
+    have hexp : ∀ l, (softJac p) k l = (if k = l then p k else 0) - p k * p l := by
+      intro l; simp [softJac, Matrix.sub_apply, Matrix.diagonal_apply, Matrix.vecMulVec]
+    have hexp' : ∀ l, (softJac p) k l * WithLp.ofLp v l
+        = (if k = l then p k else 0) * WithLp.ofLp v l - p k * p l * WithLp.ofLp v l := by
+      intro l; rw [hexp l]; ring
+    simp only [hexp']
+    rw [Finset.sum_sub_distrib, Finset.mul_sum]
+    congr 1
+    · rw [Finset.sum_eq_single k]
+      · simp
+      · intro l _ hlk; simp [Ne.symm hlk]
+      · intro h; exact absurd (Finset.mem_univ k) h
+    · exact Finset.sum_congr rfl fun l _ => by ring
+  rw [hcoord]
+  simp only [hT, hrow]
+  set c := ∑ l, p l * WithLp.ofLp v l with hc
+  have h1 : ∀ k, (p k * WithLp.ofLp v k - p k * c) * WithLp.ofLp w k
+      = p k * WithLp.ofLp v k * WithLp.ofLp w k
+        - p k * WithLp.ofLp w k * c := by intro k; ring
+  simp only [h1]
+  rw [Finset.sum_sub_distrib]
+  have hsw : ∑ x, p x * WithLp.ofLp w x * c = c * ∑ x, p x * WithLp.ofLp w x := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ => by ring
+  rw [hsw]
+
+
+/-- Вложение функций `Fin d → ℝ` в `EuclideanSpace ℝ (Fin d)` (ℓ₂-норма). -/
+noncomputable def toVec (a : Fin d → ℝ) : EuclideanSpace ℝ (Fin d) := WithLp.toLp 2 a
+
+@[simp] theorem ofLp_toVec (a : Fin d → ℝ) :
+    WithLp.ofLp (toVec a) = a := rfl
+
+/-- Квадрат нормы `toVec` — сумма квадратов координат. -/
+theorem norm_toVec_sq (a : Fin d → ℝ) :
+    ‖toVec a‖ ^ 2 = ∑ i, a i ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp [toVec]
+
+
+/-- **ℓ₂-Липшиц softmax с константой ½**: `‖softmax b − softmax a‖₂ ≤ ½‖b − a‖₂`.
+Доказательство: скалярный MVT по отрезку `τ ↦ ⟪Φ(τ), ŵ⟫` (шаг 4). -/
+theorem softDef_lipschitz (a b : Fin d → ℝ) :
+    ‖toVec (fun i => softDef b i - softDef a i)‖
+      ≤ (1 / 2) * ‖toVec (fun i => b i - a i)‖ := by
+  classical
+  set dd : Fin d → ℝ := fun i => b i - a i with hdd
+  set Δ : Fin d → ℝ := fun i => softDef b i - softDef a i with hD
+  by_cases hne : (Finset.univ : Finset (Fin d)).Nonempty
+  · obtain ⟨i0, -⟩ := hne
+    have _ : Nonempty (Fin d) := ⟨i0⟩
+    by_cases hN0 : ∑ i, Δ i ^ 2 = 0
+    · -- Δ ≡ 0
+      have hnorm0 : ‖toVec Δ‖ = 0 := by
+        have h := norm_toVec_sq Δ
+        rw [hN0] at h
+        nlinarith [norm_nonneg (toVec Δ)]
+      rw [hnorm0]
+      exact mul_nonneg (by norm_num) (norm_nonneg _)
+    · -- основной случай
+      have hnorm_pos : 0 < ‖toVec Δ‖ := by
+        have h := norm_toVec_sq Δ
+        have hne2 : ‖toVec Δ‖ ^ 2 ≠ 0 := by rw [h]; exact hN0
+        have hne1 : ‖toVec Δ‖ ≠ 0 := fun h0 => hne2 (by rw [h0]; norm_num)
+        exact lt_of_le_of_ne (norm_nonneg _) (Ne.symm hne1)
+      set w : Fin d → ℝ := fun i => Δ i / ‖toVec Δ‖ with hw
+      have hw_norm_sq : ‖toVec w‖ ^ 2 = 1 := by
+        rw [norm_toVec_sq]
+        have h1 : ∀ i, w i ^ 2 = Δ i ^ 2 / ‖toVec Δ‖ ^ 2 := by
+          intro i; simp only [hw]; rw [div_pow]
+        simp only [h1]
+        rw [← Finset.sum_div]
+        have h2 : ∑ i, Δ i ^ 2 = ‖toVec Δ‖ ^ 2 := (norm_toVec_sq Δ).symm
+        rw [h2]
+        field_simp
+      have hw_norm : ‖toVec w‖ = 1 := by
+        have := hw_norm_sq
+        nlinarith [norm_nonneg (toVec w)]
+      have hderiv : ∀ τ : ℝ,
+          HasDerivAt (fun τ => ∑ i, w i * softDef (shift a dd τ) i)
+            (∑ i, w i * (softDef (shift a dd τ) i
+              * (dd i - ∑ j, softDef (shift a dd τ) j * dd j))) τ := by
+        intro τ
+        refine HasDerivAt.fun_sum (u := Finset.univ) fun i _ => ?_
+        exact HasDerivAt.const_mul (w i) (hasDerivAt_softDef_coord a dd τ i)
+      have hbound : ∀ τ : ℝ,
+          ‖∑ i, w i * (softDef (shift a dd τ) i
+              * (dd i - ∑ j, softDef (shift a dd τ) j * dd j))‖
+            ≤ (1 / 2) * ‖toVec dd‖ := by
+        intro τ
+        set p := softDef (shift a dd τ) with hp
+        have hp0 : ∀ i, 0 ≤ p i := fun i => softDef_nonneg (shift a dd τ) i
+        have hpsum : ∑ i, p i = 1 := softDef_sum_one (shift a dd τ)
+        have hinner : (∑ i, w i * (p i * (dd i - ∑ j, p j * dd j)))
+            = ⟪Matrix.toEuclideanLin (softJac p) (toVec dd), toVec w⟫_ℝ := by
+          rw [inner_softJac_apply]
+          have h1 : ∀ i, w i * (p i * (dd i - ∑ j, p j * dd j))
+              = p i * dd i * w i - (∑ j, p j * dd j) * (p i * w i) := by
+            intro i; ring
+          have h2 : ∀ i, p i * WithLp.ofLp (toVec dd) i * WithLp.ofLp (toVec w) i
+              = p i * dd i * w i := by
+            intro i; simp [toVec]
+          have h3 : ∀ i, p i * WithLp.ofLp (toVec dd) i = p i * dd i := by
+            intro i; simp [toVec]
+          have h4 : ∀ i, p i * WithLp.ofLp (toVec w) i = p i * w i := by
+            intro i; simp [toVec]
+          simp only [h3, h4]
+          simp only [h1]
+          rw [Finset.sum_sub_distrib, ← Finset.mul_sum]
+          simp [ofLp_toVec]
+        rw [hinner]
+        have hJ := softJac_norm_sq_le p hp0 hpsum (toVec dd)
+        have hJn : ‖Matrix.toEuclideanLin (softJac p) (toVec dd)‖
+            ≤ (1 / 2) * ‖toVec dd‖ := by
+          have h1 : ‖Matrix.toEuclideanLin (softJac p) (toVec dd)‖ ^ 2
+              ≤ ((1 / 2) * ‖toVec dd‖) ^ 2 := by
+            calc ‖Matrix.toEuclideanLin (softJac p) (toVec dd)‖ ^ 2
+                ≤ (1 / 4) * ‖toVec dd‖ ^ 2 := hJ
+              _ = ((1 / 2) * ‖toVec dd‖) ^ 2 := by ring
+          exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp h1
+        calc ‖⟪Matrix.toEuclideanLin (softJac p) (toVec dd), toVec w⟫_ℝ‖
+            ≤ ‖Matrix.toEuclideanLin (softJac p) (toVec dd)‖ * ‖toVec w‖ :=
+              abs_real_inner_le_norm _ _
+          _ = ‖Matrix.toEuclideanLin (softJac p) (toVec dd)‖ := by rw [hw_norm, mul_one]
+          _ ≤ (1 / 2) * ‖toVec dd‖ := hJn
+      have hMVT := norm_image_sub_le_of_norm_deriv_le_segment_01'
+        (f := fun τ => ∑ i, w i * softDef (shift a dd τ) i)
+        (f' := fun τ => ∑ i, w i * (softDef (shift a dd τ) i
+              * (dd i - ∑ j, softDef (shift a dd τ) j * dd j)))
+        (C := (1 / 2) * ‖toVec dd‖)
+        (fun τ _ => (hderiv τ).hasDerivWithinAt)
+        (fun τ _ => hbound τ)
+      have hshift1 : shift a dd 1 = b := by funext i; simp [shift, hdd]
+      have hshift0 : shift a dd 0 = a := by funext i; simp [shift, hdd]
+      have hdiff : (∑ i, w i * softDef (shift a dd 1) i)
+          - (∑ i, w i * softDef (shift a dd 0) i) = ‖toVec Δ‖ := by
+        rw [hshift1, hshift0, ← Finset.sum_sub_distrib]
+        have h1 : ∀ i, w i * softDef b i - w i * softDef a i = w i * Δ i := by
+          intro i; simp only [hD]; ring
+        simp only [h1]
+        have h2 : ∀ i, w i * Δ i = Δ i ^ 2 / ‖toVec Δ‖ := by
+          intro i; simp only [hw]; ring
+        simp only [h2]
+        rw [← Finset.sum_div, ← norm_toVec_sq Δ]
+        field_simp
+      calc ‖toVec Δ‖
+          = (∑ i, w i * softDef (shift a dd 1) i)
+              - (∑ i, w i * softDef (shift a dd 0) i) := hdiff.symm
+        _ ≤ ‖(∑ i, w i * softDef (shift a dd 1) i)
+              - (∑ i, w i * softDef (shift a dd 0) i)‖ := le_abs_self _
+        _ = ‖(∑ i, w i * softDef (shift a dd 1) i)
+              - (∑ i, w i * softDef (shift a dd 0) i)‖ := rfl
+        _ ≤ (1 / 2) * ‖toVec dd‖ := hMVT
+  · -- пустой индекс: оба вектора нулевые
+    have _ : IsEmpty (Fin d) := by
+      rw [← Finset.univ_eq_empty_iff]
+      exact Finset.not_nonempty_iff_eq_empty.mp hne
+    have hfun : Δ = dd := by
+      funext i; exact isEmptyElim i
+    rw [hfun]
+    have hdd0 : dd = 0 := funext fun i => isEmptyElim i
+    rw [hdd0]
+    simp [toVec]
+
+
+/-- Координатная (sqrt) форма ℓ₂-Липшица softmax: константа ½. -/
+theorem softDef_lipschitz_sqrt (a b : Fin d → ℝ) :
+    Real.sqrt (∑ i, (softDef b i - softDef a i) ^ 2)
+      ≤ (1 / 2) * Real.sqrt (∑ i, (b i - a i) ^ 2) := by
+  have h := softDef_lipschitz a b
+  have h1 : ‖toVec (fun i => softDef b i - softDef a i)‖
+      = Real.sqrt (∑ i, (softDef b i - softDef a i) ^ 2) := by
+    rw [← norm_toVec_sq (fun i => softDef b i - softDef a i)]
+    exact (Real.sqrt_sq (norm_nonneg (toVec (fun i => softDef b i - softDef a i)))).symm
+  have h2 : ‖toVec (fun i => b i - a i)‖
+      = Real.sqrt (∑ i, (b i - a i) ^ 2) := by
+    rw [← norm_toVec_sq (fun i => b i - a i)]
+    exact (Real.sqrt_sq (norm_nonneg (toVec (fun i => b i - a i)))).symm
+  rw [← h1, ← h2]
+  exact h
+
 end Hagi.Optimization.SoftmaxJac

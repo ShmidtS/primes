@@ -3173,6 +3173,26 @@ namespace тот же). Транзитивная зависимость: `Mixing
 `‖Δ‖ = ⟪Δ, ŵ⟫ ≤ ½‖b−a‖`.
 `CI: PASS` (950 модулей, 10 781 → 10 783 теоремы).
 
+**`P2-444` — ℓ₂-Липшиц softmax с константой ½ (шаг 4, замыкание §26).**
+`Hagi/Optimization/SoftmaxJac.lean` (+1 def, +5 теорем):
+- **`inner_softJac_apply`**: билинейная форма якобиана
+  `⟪J v, w⟫ = Σ p_i v_i w_i − (Σ p_i v_i)(Σ p_i w_i)`;
+- **`toVec`** (`def`): вложение `Fin d → ℝ` в `EuclideanSpace ℝ (Fin d)`,
+  **`ofLp_toVec`**: координаты `toVec a` равны `a`; **`norm_toVec_sq`**:
+  `‖toVec a‖² = Σ a i²`;
+- **`softDef_lipschitz`**: `‖softmax b − softmax a‖₂ ≤ ½‖b − a‖₂`;
+- **`softDef_lipschitz_sqrt`**: координатная форма
+  `√(Σ (p_i − q_i)²) ≤ ½·√(Σ (b_i − a_i)²)`.
+Доказательство (скалярный MVT, без векторного анализа):
+`Δ = softmax b − softmax a`, `w = Δ/‖Δ‖`, `ψ(τ) = Σ_i w_i softDef(a + τ(b−a))_i`.
+`ψ'(τ) = ⟪J(p_τ)(b−a), w⟫` (`hasDerivAt_softDef_coord` + `inner_softJac_apply`),
+`|ψ'(τ)| ≤ ‖J(b−a)‖·‖w‖ ≤ ½‖b−a‖` (`softJac_norm_sq_le`, `‖w‖ = 1`);
+`norm_image_sub_le_of_norm_deriv_le_segment_01'` даёт `|ψ(1)−ψ(0)| ≤ ½‖b−a‖`;
+при этом `ψ(1)−ψ(0) = Σ w_i Δ_i = Σ Δ_i²/‖Δ‖ = ‖Δ‖`. Случай `‖Δ‖ = 0` и
+пустой индекс `Fin 0` — тривиальны.
+Константа ½ точна (численно: max отношение ≈ 0.4999947, P2-441).
+`CI: PASS` (950 модулей, 10 783 → 10 788 теорем, 3 146 → 3 147 defs).
+
 ### Е.3. Квинтик `Sq`, композиция, полярная итерация
 
 **`P2-345` — аудит отчёта о `hagi.c` + квинтик `Sq`.** `/var/hagi_work` локально **нет** —
